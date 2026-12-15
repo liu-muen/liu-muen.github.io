@@ -1,0 +1,5 @@
+dist/
+node_modules/
+.DS_Store
+# Keep private originals (real CVs, transcripts, photos) out of the public repo:
+private/

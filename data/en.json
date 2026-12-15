@@ -1,0 +1,171 @@
+{
+  "_readme": "Content compiled from your CV files. Use end: null for ongoing items. Dates: 'YYYY-MM' or 'YYYY'. 'resume': true also shows the item on the one-page Resume. Publications, presentations and projects are empty for now; add items later and the pages appear automatically.",
+  "lang": "en",
+  "htmlLang": "en",
+  "ui": {
+    "siteTitle": "Mu-En Liu — Academic Website",
+    "nav": { "home": "Home", "cv": "CV", "resume": "Resume", "publications": "Publications", "projects": "Projects" },
+    "sections": {
+      "education": "Education",
+      "research": "Research Experience",
+      "publications": "Publications",
+      "presentations": "Presentations",
+      "teaching": "Teaching",
+      "experience": "Work Experience",
+      "projects": "Projects",
+      "awards": "Honors & Awards",
+      "service": "Service",
+      "skills": "Skills",
+      "selectedProjects": "Selected Projects",
+      "recentPublications": "Recent Publications"
+    },
+    "present": "Present",
+    "gpa": "GPA",
+    "print": "Print / Save as PDF",
+    "downloadPdf": "Download PDF",
+    "viewCv": "View CV",
+    "viewResume": "View Resume",
+    "allPublications": "All publications",
+    "allProjects": "All projects",
+    "code": "Code",
+    "link": "Link",
+    "switchLang": "中文",
+    "footer": "Built with plain HTML.",
+    "updated": "Last updated"
+  },
+  "profile": {
+    "name": "Mu-En Liu",
+    "authorMark": "Liu, M.-E.",
+    "headline": "Political Science undergraduate · Quantitative research on Taiwanese elections and public opinion",
+    "location": "Taipei, Taiwan",
+    "email": "",
+    "links": [],
+    "summary": "I am a Political Science undergraduate at National Chengchi University (NCCU), with a double major in Law and a certificate program in Data Science and Public Opinion Analysis. I am currently carrying out an undergraduate research project that uses public-opinion survey data to analyze Taiwan's political third force quantitatively. My coursework covers statistics, political methodology, empirical political theory, big-data opinion analysis and statistical software. I have worked as a research assistant at NCCU's Election Studies Center on sampling, data entry, recoding and data management, and I am trained in face-to-face and telephone interviewing. I also use Python, C and SQLite, and R, SPSS and Stata with AI-tool assistance.",
+    "files": { "cv": "", "resume": "" },
+    "updated": "2026-12"
+  },
+  "education": [
+    {
+      "school": "National Chengchi University (NCCU)",
+      "degree": "B.A. (expected June 2027)",
+      "field": "Political Science, double major in Law; Data Science and Public Opinion Analysis program",
+      "location": "Taipei, Taiwan",
+      "start": "2023",
+      "end": "2027-06",
+      "gpa": "3.43 / 4.00",
+      "details": [
+        "Research plan: The Effect of Third-Force Electoral Participation on Voter Political Efficacy",
+        "Relevant coursework: Computer Application of Quantitative Analysis in the Social Sciences (4.0), Empirical Political Theory (4.0), Political Science I (4.0), Political Science II (3.7), Big Data Analysis in Social Science (3.7)"
+      ],
+      "resume": true
+    },
+    {
+      "school": "National Central University (NCU)",
+      "degree": "",
+      "field": "Hakka Language and Social Sciences (double major in Public Finance, NCCU)",
+      "location": "Taoyuan, Taiwan",
+      "start": "2022",
+      "end": "2023",
+      "gpa": "",
+      "details": [],
+      "resume": true
+    }
+  ],
+  "research": [
+    {
+      "title": "Undergraduate Research Project: The Effect of Third-Force Electoral Participation on Voter Political Efficacy",
+      "org": "National Chengchi University",
+      "advisor": "",
+      "start": "2026-07",
+      "end": "2027-02",
+      "bullets": [
+        "Quantitative analysis of Taiwan's political third force using public-opinion survey data."
+      ],
+      "resume": true
+    },
+    {
+      "title": "Research Assistant (part-time)",
+      "org": "Election Studies Center, National Chengchi University",
+      "advisor": "",
+      "start": "2024-10",
+      "end": "2025-06",
+      "bullets": [
+        "Conducted survey sampling, data entry and variable recoding.",
+        "Compiled, aggregated and managed survey datasets.",
+        "Trained in face-to-face and telephone interviewing."
+      ],
+      "resume": true
+    }
+  ],
+  "publications": [],
+  "presentations": [],
+  "teaching": [
+    {
+      "course": "Elementary-school study companion",
+      "role": "Private Tutor",
+      "org": "Taoyuan area",
+      "term": "2022–2023",
+      "details": "Tutored two elementary students for about a year. Helped a fifth-grader raise exam scores from failing to a steady ~70, and prepared students for school exams and private junior-high entrance tests."
+    },
+    {
+      "course": "Junior-high exam preparation (Chinese, Social Studies)",
+      "role": "Private Tutor",
+      "org": "Taipei–New Taipei–Taoyuan area",
+      "term": "2022–2025",
+      "details": "Taught five junior-high students Chinese and Social Studies, covering school curriculum, national exam (CAP) preparation and comprehensive review."
+    },
+    {
+      "course": "High-school coursework and entrance-exam preparation",
+      "role": "Private Tutor",
+      "org": "Taipei–New Taipei–Taoyuan area",
+      "term": "2022–2025",
+      "details": "Taught Chinese to two 10th-grade students; helped one student prepare for the subject-based entrance exam and gain admission to National Changhua University of Education, and helped a university student prepare for the same exam and gain admission to National Taiwan University."
+    },
+    {
+      "course": "Chinese and after-class tutoring",
+      "role": "Cram-School Instructor",
+      "org": "Two cram schools in Taipei",
+      "term": "2023–2025",
+      "details": "Mainly taught Chinese and tutored students for more than one year."
+    }
+  ],
+  "experience": [
+    {
+      "org": "Center for Aboriginal Studies, National Chengchi University",
+      "role": "Work-Study Student",
+      "location": "Taipei, Taiwan",
+      "start": "2026-03",
+      "end": "2026-09",
+      "bullets": [
+        "Maintained and checked the center's web database.",
+        "Edited, organized and proofread database entries."
+      ],
+      "resume": true
+    },
+    {
+      "org": "Taoyuan and Taipei areas",
+      "role": "Private Tutor and Cram-School Instructor",
+      "location": "",
+      "start": "2022",
+      "end": "2025",
+      "bullets": [
+        "Designed complete study plans for students from elementary school to university, targeting weak points with encouragement-based teaching.",
+        "Taught Chinese and Social Studies, including exam preparation; students gained admission to National Changhua University of Education and National Taiwan University."
+      ],
+      "resume": true
+    }
+  ],
+  "projects": [],
+  "awards": [
+    { "title": "Perfect score, Social Studies, GSAT", "org": "College Entrance Exam", "year": "2022", "resume": false },
+    { "title": "Perfect score, Chinese, GSAT", "org": "College Entrance Exam", "year": "2023", "resume": false },
+    { "title": "Perfect score (60), Civics and Society, AST", "org": "College Entrance Exam", "year": "2022", "resume": false },
+    { "title": "Top 0.1% nationwide, AST mock exam", "org": "", "year": "2022", "resume": false }
+  ],
+  "service": [],
+  "skills": [
+    { "group": "Quantitative software", "items": ["SPSS", "Stata", "R"] },
+    { "group": "Programming & data", "items": ["Python (incl. web scraping)", "C", "SQLite", "Data collection, cleaning and analysis"] },
+    { "group": "Languages", "items": ["Chinese (native)", "English (conversational)"] }
+  ]
+}

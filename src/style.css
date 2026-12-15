@@ -1,0 +1,83 @@
+/* style.css — the LOOK of the site. Change colors in :root; layout below rarely needs edits. */
+
+:root {
+  --bg: #ffffff;
+  --text: #1c1f24;
+  --muted: #5b6470;
+  --line: #e3e6ea;
+  --accent: #a51c30; /* a crimson; change to any color you like */
+  --accent-soft: #f7ebed;
+  --max: 820px;
+  --font: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14161a; --text: #e8eaed; --muted: #9aa3ad; --line: #2b2f36; --accent: #e8788a; --accent-soft: #2a1d20; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 var(--font); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .4rem; }
+h2 { font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; border-bottom: 2px solid var(--accent); padding-bottom: .25rem; margin: 2rem 0 .8rem; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: .4rem 0; }
+ul, ol { margin: .3rem 0; padding-left: 1.2rem; }
+
+/* header / footer */
+.site-header { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; max-width: var(--max); margin: 0 auto; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--text); margin-right: auto; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+.site-header nav a { color: var(--muted); padding: .1rem 0; border-bottom: 2px solid transparent; }
+.site-header nav a[aria-current="page"] { color: var(--text); border-color: var(--accent); }
+.lang { border: 1px solid var(--line); border-radius: 999px; padding: .1rem .8rem; font-size: .9rem; }
+.site-footer { max-width: var(--max); margin: 3rem auto 2rem; padding: 1rem 1.25rem 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+
+main { max-width: var(--max); margin: 0 auto; padding: 1.5rem 1.25rem; }
+
+/* home */
+.hero { padding: 1.5rem 0 .5rem; }
+.headline { font-size: 1.15rem; color: var(--accent); margin-bottom: 1rem; }
+.contact { color: var(--muted); font-size: .92rem; }
+.cta { margin-top: 1.2rem; }
+.btn { display: inline-block; font: inherit; font-size: .92rem; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: .35rem .9rem; cursor: pointer; margin: 0 .3rem .3rem 0; }
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.toolbar { text-align: right; margin-bottom: .5rem; }
+
+/* entries */
+.entry { margin: .9rem 0; break-inside: avoid; }
+.entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.when { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.entry-sub { color: var(--muted); font-size: .95rem; margin: .1rem 0 .2rem; }
+.entry ul { font-size: .95rem; }
+.tag { display: inline-block; font-size: .78rem; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 .45rem; margin-right: .2rem; }
+.pubs { padding-left: 1.4rem; }
+.pubs li { margin: .6rem 0; break-inside: avoid; }
+.pub-title { font-weight: 600; }
+ul.plain { list-style: none; padding: 0; }
+ul.plain li { display: flex; justify-content: space-between; gap: 1rem; margin: .25rem 0; }
+.skills { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1.2rem; margin: .3rem 0; }
+.skills dt { font-weight: 600; }
+.skills dd { margin: 0; }
+.doc-header h1 { margin-bottom: .1rem; }
+
+@media (max-width: 560px) {
+  .entry-head { flex-direction: column; gap: 0; }
+  .skills { grid-template-columns: 1fr; }
+}
+
+/* ---------- print: browser "Save as PDF" uses these rules ---------- */
+@page { size: A4; margin: 14mm 15mm; } /* change to "Letter" for US applications */
+@media print {
+  :root { --bg: #fff; --text: #000; --muted: #444; --line: #bbb; --accent: #7a1423; --accent-soft: #f1f1f1; }
+  body { font-size: 10pt; line-height: 1.4; }
+  .no-print { display: none !important; }
+  main { max-width: none; padding: 0; }
+  h1 { font-size: 20pt; }
+  h2 { font-size: 10.5pt; margin: 11pt 0 5pt; }
+  .entry { margin: 5pt 0; }
+  a { color: inherit; }
+  .paper .tag { border: 1px solid #ccc; background: none; color: #000; }
+}
