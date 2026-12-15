@@ -13,11 +13,11 @@ const DIST = path.join(ROOT, 'dist');
 const PORT = Number(process.env.PORT) || 4173;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
-const build = () => spawnSync(process.execPath, [path.join(ROOT, 'build.mjs')], { stdio: 'inherit' });
+const build = () => spawnSync(process.execPath, [path.join(ROOT, 'build.mjs')], { stdio: 'inherit', env: { ...process.env, INCLUDE_DRAFTS: '1' } });
 build();
 
 let timer;
-for (const dir of ['data', 'src', 'public']) {
+for (const dir of ['data', 'src', 'public', 'posts', 'lib']) {
   try {
     watch(path.join(ROOT, dir), { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(build, 150); });
   } catch { /* folder may not exist (public/) */ }

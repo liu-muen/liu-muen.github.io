@@ -1,0 +1,14 @@
+{
+  "_note": "頁面總控台:show=顯示在選單;unlisted=不列入選單、知道網址才看得到;hide=完全不建置",
+  "pages": {
+    "home": "show",
+    "cv": "hide",
+    "resume": "hide",
+    "tutor": "hide",
+    "blog": "show",
+    "fiction": "unlisted",
+    "publications": "show",
+    "projects": "show"
+  },
+  "theme": {}
+}

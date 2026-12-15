@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>網站編輯器</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="bar">
+    <strong class="logo">網站編輯器</strong>
+    <span id="status" class="status" role="status"></span>
+    <span class="spacer"></span>
+    <button id="toggle-preview" class="btn" type="button">隱藏預覽</button>
+    <button id="save" class="btn primary" type="button" disabled>儲存 (⌘S)</button>
+    <button id="publish-btn" class="btn" type="button">發布到 GitHub…</button>
+  </header>
+
+  <div class="layout" id="layout">
+    <nav id="nav" aria-label="區塊"></nav>
+    <main id="editor"></main>
+    <aside id="preview">
+      <div class="tabs" id="preview-tabs"></div>
+      <iframe id="frame" title="網站預覽"></iframe>
+    </aside>
+  </div>
+
+  <dialog id="publish"></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

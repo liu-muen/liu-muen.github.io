@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Bilingual (EN / 繁中) academic website + CV + resume, generated from JSON with zero dependencies.",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "node build.mjs",
-    "dev": "node scripts/serve.mjs"
+    "dev": "node scripts/serve.mjs",
+    "admin": "node scripts/admin.mjs"
   }
 }

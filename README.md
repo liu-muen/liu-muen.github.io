@@ -14,6 +14,8 @@ Requires [Node.js](https://nodejs.org) 18+ (no `npm install` needed).
 ```bash
 npm run dev      # build + preview at http://localhost:4173 (rebuilds on save)
 npm run build    # build once into dist/
+npm run admin    # visual editor for data/*.json at http://localhost:4174
+                 # (macOS: or just double-click 開啟編輯器.command)
 ```
 
 ## Where things are
@@ -23,10 +25,11 @@ npm run build    # build once into dist/
 | `data/en.json`, `data/zh.json` | **Your content** (sample data now) | ✅ yes, always |
 | `src/style.css` | Colors, fonts, print layout | sometimes |
 | `public/` | Files copied as-is (PDFs, photo) → create it when needed | ✅ |
+| `posts/<lang>/*.md` | **Blog posts** (Markdown, `draft: true` = not published) | ✅ |
 | `build.mjs` | Turns data into pages | rarely |
 | `.github/workflows/deploy.yml` | Auto-deploy to GitHub Pages | no |
 | `dist/` | Generated output | never (git-ignored) |
 
 ## Pages produced
 
-`/en/` and `/zh/`, each with: Home, CV, Resume, Publications, Projects. The language button on every page jumps to the same page in the other language.
+`/en/` and `/zh/`, each with: Home, CV, Resume, Blog, Publications, Projects (Blog / Publications / Projects appear once you add content). An unlisted Tutoring Resume lives at `tutor.html`. The language button on every page jumps to the same page in the other language.
