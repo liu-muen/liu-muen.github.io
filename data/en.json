@@ -215,7 +215,20 @@
       ]
     }
   ],
-  "projects": [],
+  "projects": [
+    {
+      "name": "Young Men in Taiwanese Politics, 2021–2026",
+      "description": "Township election returns, TEDS face-to-face surveys and INDSR polls on young men's voting geography, party identification, conscription attitudes and willingness to fight. Interactive charts, exploratory analysis (page in Chinese).",
+      "tech": [
+        "Interactive data visualization",
+        "Survey analysis",
+        "R",
+        "Python"
+      ],
+      "url": "../research/young-men/",
+      "repo": ""
+    }
+  ],
   "awards": [
     {
       "title": "Admitted (ranked 2nd), Graduate Program in Political Science, 2027 intake",
