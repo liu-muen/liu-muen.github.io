@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>今天也寫給你</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="今天也寫給你">
+<meta name="theme-color" content="#F2F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161B" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<style>
+/* Layout: one narrow column, like a shared notebook. Two people = two inks (mine plum, theirs teal), a 24h ribbon shows when both are awake. */
+:root {
+  --bg: #F2F5F7;
+  --surface: #FFFFFF;
+  --ink: #17222B;
+  --muted: #5B6B78;
+  --line: #DAE2E8;
+  --me: #8A3B8F;
+  --me-soft: #F5E6F6;
+  --you: #0F6E84;
+  --you-soft: #DDF0F4;
+  --both: #3F5BB5;
+  /* Only fonts the device already has: nothing to download, and nothing that a network can block. */
+  --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 14px;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10161B; --surface: #19222A; --ink: #E6EDF2; --muted: #97A6B2; --line: #2A3640;
+    --me: #DB93E0; --me-soft: #35203A; --you: #6CC5DA; --you-soft: #14323B; --both: #9DB1F5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10161B; --surface: #19222A; --ink: #E6EDF2; --muted: #97A6B2; --line: #2A3640;
+  --me: #DB93E0; --me-soft: #35203A; --you: #6CC5DA; --you-soft: #14323B; --both: #9DB1F5;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 28px 64px; display: flex; flex-direction: column; gap: 18px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--both); outline-offset: 2px; }
+
+.brand h1 { font-size: 2.1rem; font-weight: 900; letter-spacing: .02em; line-height: 1.2; }
+.brand p { margin: 4px 0 0; color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+
+/* clocks */
+.clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.clock { border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.clock.me { background: var(--me-soft); color: var(--ink); }
+.clock.you { background: var(--you-soft); }
+.clock.ghost { border: 1.5px dashed var(--line); background: transparent; color: var(--muted); justify-content: center; font-size: .9rem; }
+.clock .who { font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.clock .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock .time { font-family: var(--mono); font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.clock.me .time { color: var(--me); }
+.clock.you .time { color: var(--you); }
+.clock .meta { color: var(--muted); font-size: .82rem; }
+.state { font-size: .75rem; letter-spacing: .04em; padding: 1px 8px; border-radius: 99px; background: var(--surface); color: var(--muted); align-self: flex-start; margin-top: 4px; }
+/* Placeholders keep the size of what is coming, so the page does not jump when the data arrives. */
+.wait > * { visibility: hidden; }
+
+.clocks.compact { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.compact .clock { padding: 6px 14px; flex-direction: row; align-items: baseline; gap: 10px; font-size: .9rem; }
+.compact .time, .compact .meta, .compact .state { display: none; }
+.compact .who { flex: 0 1 auto; max-width: 45%; }
+.compact .wx { flex: 1; min-width: 0; margin: 0; min-height: 0; flex-wrap: nowrap; white-space: nowrap; }
+.compact .wx > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; } .compact .wx .link { margin-left: auto; padding: 0; }
+.compact .clock.me .who { color: var(--me); } .compact .clock.you .who { color: var(--you); }
+
+.ribbonbox { display: flex; flex-direction: column; gap: 6px; }
+.ribbon { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.ribbon i { height: 14px; border-radius: 3px; background: var(--line); position: relative; }
+.ribbon i.a { background: color-mix(in srgb, var(--me) 45%, var(--line)); }
+.ribbon i.b { background: color-mix(in srgb, var(--you) 45%, var(--line)); }
+.ribbon i.ab { background: var(--both); }
+.ribbon i.now::after { content: ""; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+.ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.ribbon-note { font-size: .85rem; color: var(--muted); }
+.ribbon-note b { color: var(--both); font-family: var(--mono); white-space: nowrap; }
+
+.meet { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.meet .big { font-family: var(--display); font-size: 2.4rem; font-weight: 900; line-height: 1; color: var(--both); font-variant-numeric: tabular-nums; }
+.meet .txt { flex: 1; min-width: 0; }
+.meet .txt small { display: block; color: var(--muted); }
+.link { background: none; border: 0; padding: 4px 2px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; }
+.link:hover { color: var(--ink); }
+.inline-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+input[type=text], input[type=password], input[type=date], input[type=search], select, textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0;
+}
+input[type=search] { appearance: none; }
+input[type=text] { text-overflow: ellipsis; }
+/* An empty date field is a blank box on iPhones. */
+@supports (-webkit-touch-callout: none) { input[type=date][data-empty]::before { content: "選日期"; color: var(--muted); white-space: nowrap; } }
+/* Grows with what is written; phones have no handle to pull. */
+textarea { width: 100%; resize: vertical; min-height: 84px; max-height: 60dvh; field-sizing: content; line-height: 1.6; }
+.primary { background: var(--ink); color: var(--bg); border: 0; border-radius: 99px; padding: 8px 20px; font-weight: 700; }
+.primary:disabled { opacity: .5; cursor: default; }
+.ghostbtn { background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; }
+
+.setup { display: flex; flex-direction: column; gap: 12px; border-color: var(--me); }
+.setup p { margin: 0; color: var(--muted); }
+.setup label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: .9rem; }
+
+/* connecting to the shared repository */
+.sync { display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: center; font-size: .82rem; color: var(--muted); margin-top: 6px; }
+.sync .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync[data-s="ok"] .dot { background: #2E9E6B; } .sync[data-s="offline"] .dot { background: #D08A1D; } .sync[data-s="auth"] .dot, .sync[data-s="error"] .dot { background: #C2333B; }
+.setup details { border-top: 1px solid var(--line); padding-top: 10px; } .setup summary { cursor: pointer; font-size: .9rem; min-height: 32px; }
+.setup details > * + * { margin-top: 10px; } .setup ol { margin: 0; padding-left: 1.3em; color: var(--muted); font-size: .88rem; }
+.setup h2 { font-size: 1.2rem; }
+.off .wrap > :not(.brand):not(#connect):not(#who) { display: none !important; }
+
+.composer, .editor { display: flex; flex-direction: column; gap: 10px; }
+.composer .whoami { font-size: .85rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.composer .whoami b { color: var(--me); }
+.moods { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 2px 12px; font-size: .85rem; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--me-soft); border-color: var(--me); color: var(--me); font-weight: 700; }
+.previews { display: flex; gap: 8px; flex-wrap: wrap; }
+.previews:empty { display: none; }
+.pv { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--line); }
+.pv img, .pv video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; line-height: 1; font-size: 14px; }
+.pv .tag { position: absolute; left: 4px; bottom: 3px; font-size: .65rem; color: #fff; background: rgba(0,0,0,.55); padding: 0 5px; border-radius: 4px; font-family: var(--mono); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.attach { border: 1px dashed var(--muted); border-radius: 99px; padding: 6px 14px; font-size: .9rem; cursor: pointer; color: var(--muted); }
+.attach:hover { color: var(--ink); border-color: var(--ink); }
+.status { flex: 1; min-width: 0; font-size: .85rem; color: var(--muted); }
+.editor .status:not(:empty), .finder .status:not(:empty) { flex-basis: 100%; }
+.editor .status:not(:empty) { order: -1; }
+.editor .status:empty, .finder .status:empty { position: absolute; } /* takes no room, but a screen reader still hears it change */
+/* tight enough that the longer 「放棄修改？」 does not push 「儲存」 onto a new line on a 360px phone */
+.editor .row, .ends { gap: 8px; }
+.ends { display: flex; align-items: center; margin-left: auto; }
+.editor .attach { padding-inline: 12px; }
+.editor .primary { padding-inline: 16px; }
+
+.notice { background: var(--you-soft); border-radius: var(--r); padding: 12px 14px; font-size: .9rem; }
+/* Something just went wrong: shown where the reader is, not at the top of a long page. Stays in the DOM so screen readers announce it. */
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 18px; font-size: .9rem; }
+#toast:empty { opacity: 0; pointer-events: none; }
+
+.filters { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.filters button { background: none; border: 0; padding: 6px 10px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.filters button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+
+.filters .link { margin-left: auto; text-decoration: underline; }
+
+.finder { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.finder input[type=search] { flex: 1 1 210px; }
+.finder label { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+::highlight(found) { background-color: color-mix(in srgb, var(--both) 28%, transparent); }
+
+/* The same day in earlier months and years; the purple is the colour of the two of you together. */
+.past { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.past h2 { font-size: 1.05rem; }
+.then { display: flex; gap: 12px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.then img { flex: none; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--line); }
+.then .lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.then small { font-size: .78rem; color: var(--muted); }
+.then small b { margin: 0; color: var(--both); }
+.then .line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.55; }
+.then b { margin-right: 6px; color: var(--you); }
+.then b.mine { color: var(--me); }
+
+#feed { display: flex; flex-direction: column; gap: 12px; }
+#feed:empty { display: none; }
+#more { align-self: center; color: var(--muted); }
+.day { font-family: var(--display); font-weight: 600; font-size: 1rem; color: var(--muted); padding-top: 10px; display: flex; align-items: center; gap: 10px; }
+.day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--you); min-width: 0; }
+.post.mine { border-left-color: var(--me); }
+.post header { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.post header b { font-weight: 700; color: var(--you); }
+.post.mine header b { color: var(--me); }
+.post .mood { font-size: .75rem; padding: 0 8px; border-radius: 99px; background: var(--you-soft); color: var(--you); }
+.post.mine .mood { background: var(--me-soft); color: var(--me); }
+.post .edited { font-size: .75rem; color: var(--muted); }
+.post time { font-size: .8rem; color: var(--muted); font-family: var(--mono); flex: 1; text-align: right; min-width: 0; }
+.post .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; }
+.media { display: grid; gap: 4px; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; }
+.media.n1 { grid-template-columns: 1fr; }
+.media > * { width: 100%; max-width: 100%; display: block; background: var(--line); }
+.media img { aspect-ratio: 1; object-fit: cover; cursor: zoom-in; }
+/* "auto W / H" holds the space until the file loads, then its real shape takes over. */
+.media.n1 img { aspect-ratio: auto 4 / 3; max-height: 520px; object-fit: contain; }
+.media video { aspect-ratio: auto 16 / 9; max-height: 520px; grid-column: 1 / -1; }
+.media .missing { aspect-ratio: 1; display: grid; place-items: center; padding: 12px; border: 0; color: var(--muted); font-size: .8rem; }
+.media.n1 .missing { aspect-ratio: 16 / 9; }
+.post footer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+.heart { display: inline-flex; align-items: center; gap: 5px; background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; color: var(--muted); }
+.heart:disabled { cursor: default; }
+.heart svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.heart[aria-pressed="true"] { color: var(--me); border-color: var(--me); }
+.heart[aria-pressed="true"] svg { fill: currentColor; }
+.likers { flex: 1; min-width: 0; }
+.acts { display: inline-flex; gap: 10px; align-items: baseline; }
+.del { background: none; border: 0; color: var(--muted); font-size: .8rem; padding: 2px 4px; }
+.armed, .armed:hover { color: #fff; background: #C2333B; border-radius: 6px; padding: 2px 8px; text-decoration: none; }
+.replies { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.replies ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.replies ul:empty { display: none; }
+.replies li { font-size: .9rem; overflow-wrap: anywhere; }
+.replies li b { margin-right: 6px; color: var(--you); }
+.replies li.mine b { color: var(--me); }
+.replies li small { color: var(--muted); font-family: var(--mono); margin-left: 6px; font-size: .72rem; }
+.replies form { display: flex; gap: 6px; }
+.replies input { flex: 1; padding: 5px 10px; font-size: .9rem; }
+.replies form button { border: 0; background: none; color: var(--muted); font-weight: 700; }
+
+.links { display: flex; flex-direction: column; gap: 6px; }
+.lcard { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--bg); min-width: 0; }
+.lcard:hover { border-color: var(--muted); }
+.lcard .badge { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .8rem; font-family: var(--mono); background: var(--pc, var(--muted)); }
+.lcard .lt { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.lcard .lt b { font-size: .9rem; }
+.lcard .lt span { font-size: .78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcard .go { margin-left: auto; color: var(--muted); font-size: .8rem; flex: none; }
+.linkrow { display: flex; gap: 8px; }
+.linkrow input { flex: 1; }
+.chips-preview { display: flex; flex-direction: column; gap: 6px; }
+.chips-preview:empty { display: none; }
+
+.wx { font-size: .85rem; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-top: 2px; min-height: 1.7em; }
+.wx b { font-weight: 700; }
+.wx small { color: var(--muted); font-size: .72rem; }
+.wx-edit { display: flex; flex-direction: column; gap: 10px; }
+.wx-edit h2 { font-size: 1.05rem; }
+.wx-edit .row label { display: flex; align-items: center; gap: 6px; font-size: .9rem; }
+.wx-edit input[type=number] { width: 80px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+
+.empty { text-align: center; color: var(--muted); padding: 32px 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.empty h2 { color: var(--ink); font-size: 1.3rem; }
+.empty p { margin: 0; max-width: 34ch; }
+
+#lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 16px; background: transparent; cursor: zoom-out; }
+#lightbox[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+#lightbox::backdrop { background: rgba(10,8,16,.92); }
+#lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
+html:has(#lightbox[open]) { overflow: hidden; }
+
+@media (max-width: 440px) {
+  .clock .time { font-size: 1.5rem; }
+  .brand h1 { font-size: 1.7rem; }
+  .post time { order: 1; text-align: left; flex-basis: 100%; }
+  .acts { margin-left: auto; }
+}
+/* Fingers: fields at 16px stop iOS from zooming the page on focus; ::after grows small targets without moving anything. */
+@media (pointer: coarse) {
+  input, select, textarea, .replies input { font-size: 16px; }
+  .link, .chip, .heart, .del, .replies form button { position: relative; }
+  .link::after, .heart::after, .del::after, .pv button::after, .replies form button::after { content: ""; position: absolute; inset: -9px -6px; }
+  .chip::after { content: ""; position: absolute; inset: -5px -3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post.fresh { animation: rise .35s ease both; }
+  @keyframes rise { from { transform: translateY(6px); } to { transform: none; } }
+}
+</style>
+</head>
+<body class="off">
+<div class="wrap">
+  <header class="brand">
+    <h1>今天也寫給你</h1>
+    <p>不在同一個地方的日子，寫在同一本裡。</p>
+    <div class="sync" id="sync" role="status" hidden><i class="dot"></i><span id="syncText"></span><button class="link" id="syncNow">更新</button><button class="link" id="syncSet">連線設定</button></div>
+  </header>
+
+  <form class="card setup" id="connect" hidden>
+    <h2 id="connectTitle">打開日記本</h2>
+    <p id="connectWhy">貼上對方給你的連線碼。只要做一次，這支手機會記住。</p>
+    <label for="code">連線碼<input type="password" id="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <details id="firstTime"><summary>我是開日記本的人，還沒有連線碼</summary>
+      <ol>
+        <li>在 GitHub 開一個<b>私人</b>儲存庫，專門放日記。</li>
+        <li>到 <a href="https://github.com/settings/personal-access-tokens/new?name=diary&amp;contents=write&amp;expires_in=366" target="_blank" rel="noopener noreferrer">GitHub 金鑰頁</a>，名稱、一年期限和權限都填好了。Repository access 選 Only select repositories，只勾那個儲存庫。</li>
+        <li>確認 Permissions 裡的 Contents 是 Read and write，按 Generate token，把金鑰貼到下面。</li>
+      </ol>
+      <label for="repo">儲存庫<input type="text" id="repo" placeholder="帳號/名稱" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label for="token">金鑰<input type="password" id="token" placeholder="github_pat_…" autocomplete="off"></label>
+    </details>
+    <div class="row"><button class="primary" id="connectGo">連線</button><button type="button" class="link" id="connectNo" hidden>取消</button><span class="status" id="connectStatus" role="status"></span></div>
+    <div id="connected" hidden>
+      <p>對方要加入時，把連線碼傳給對方。<b>拿到的人就能看和改全部日記</b>，不要傳給別人。</p>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghostbtn" id="copyCode">複製連線碼</button><button type="button" class="link" id="logout">從這支手機移除日記</button></div>
+    </div>
+  </form>
+
+  <section class="card setup" id="who" hidden><h2>你是哪一位？</h2><p>換手機或多一台裝置時，選原本的自己。</p><div class="row" id="whoList"></div></section>
+
+  <section class="card setup" id="setup" hidden>
+    <h2>先介紹一下你自己</h2>
+    <p>名字會出現在你寫的每一篇日記上，時區用來換算兩邊的時間。之後可以再改。</p>
+    <label for="nick">暱稱<input type="text" id="nick" maxlength="20" placeholder="對方平常怎麼叫你"></label>
+    <label for="tzSel">你現在在哪裡<select id="tzSel"></select></label>
+    <div class="row"><button class="primary" id="saveMe">好了</button><button class="link" id="cancelMe" hidden>取消</button><span class="status" id="setupStatus" role="status"></span></div>
+  </section>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <section class="card composer" id="composer" aria-label="寫日記">
+    <div class="whoami"><span>以</span><b id="whoName">你</b><span id="whoWhere">的身份記錄</span><button class="link" id="editMe">改名字或時區</button></div>
+    <textarea id="postText" aria-label="今天的日記" placeholder="今天過得怎樣？吃了什麼、看到什麼、想對對方說的話…"></textarea>
+    <div class="moods" id="moods" role="group" aria-label="心情"></div>
+    <div class="previews" id="previews"></div>
+    <div class="linkrow">
+      <input type="text" id="linkInput" inputmode="url" placeholder="貼上 IG、Threads、YouTube、Spotify 的連結（可留空）" aria-label="分享連結">
+    </div>
+    <div class="chips-preview" id="linkPreview"></div>
+    <div class="row">
+      <label class="attach" id="attachLabel" for="fileInput">＋ 照片／影片</label>
+      <input type="file" id="fileInput" accept="image/*,video/*" multiple hidden>
+      <span class="status" id="postStatus" role="status"></span>
+      <button class="primary" id="postBtn" disabled>記下來</button>
+    </div>
+  </section>
+
+  <section class="clocks" id="clocks" aria-label="兩邊現在的時間"></section>
+
+  <section class="card wx-edit" id="wxEdit" hidden></section>
+
+  <section class="card ribbonbox" id="ribbonBox" aria-label="都醒著的時段" hidden>
+    <div class="ribbon" id="ribbon"></div>
+    <div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    <div class="ribbon-note" id="ribbonNote">以你的時間顯示，假設兩人 8:00–24:00 醒著。</div>
+  </section>
+
+  <section class="card meet" id="meet"></section>
+
+  <section class="card past" id="past" aria-label="以前的今天" hidden></section>
+
+  <nav class="filters" id="filters" aria-label="篩選">
+    <button data-f="all" aria-pressed="true">全部</button>
+    <button data-f="mine" aria-pressed="false">我寫的</button>
+    <button data-f="theirs" aria-pressed="false">對方寫的</button>
+    <button data-f="media" aria-pressed="false">照片與影片</button>
+    <button data-f="links" aria-pressed="false">分享的連結</button>
+    <button class="link" id="findBtn" aria-expanded="false" aria-controls="finder" hidden>找日記</button>
+  </nav>
+  <div class="finder" id="finder" role="search" aria-label="找日記" hidden>
+    <input type="search" id="findText" placeholder="搜尋日記和回覆…" aria-label="搜尋日記和回覆" enterkeyhint="search" autocomplete="off">
+    <label for="findDay">或看某一天<input type="date" id="findDay" data-empty></label>
+    <button type="button" class="link" id="findReset" hidden>回到最新</button>
+    <span class="status" id="findStatus" role="status"></span>
+  </div>
+
+  <main id="feed"></main>
+  <button class="ghostbtn" id="more" hidden>看更早的日記</button>
+  <div class="empty" id="empty">
+    <h2 id="emptyTitle" hidden>還沒有日記</h2>
+    <p id="emptyText">正在打開日記本…</p>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<dialog id="lightbox" aria-label="放大的照片"><img id="lightImg" alt=""></dialog>
+
+<script src="store.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const put = (el, text) => { if (el.textContent !== text) el.textContent = text; }; // leaves the DOM alone when nothing changed
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+// Makes parent's children exactly `nodes`. Stale ones leave first so the others never move: moving a node stops its video and drops its focus.
+function place(parent, nodes) {
+  const keep = new Set(nodes);
+  for (const el of [...parent.children]) if (!keep.has(el)) el.remove();
+  let at = parent.firstElementChild;
+  for (const n of nodes) { if (n === at) at = at.nextElementSibling; else parent.insertBefore(n, at); }
+}
+// Runs go() on the second press; the first only turns the button into a question for a few seconds. skip() says when there is nothing to ask.
+function askFirst(btn, question, go, skip) {
+  const label = btn.textContent; let timer;
+  const calm = () => { clearTimeout(timer); btn.classList.remove("armed"); btn.textContent = label; };
+  btn.addEventListener("click", () => {
+    if (btn.classList.contains("armed") || skip?.()) { calm(); go(); return; }
+    btn.classList.add("armed"); btn.textContent = question; timer = setTimeout(calm, 3500);
+  });
+  return btn;
+}
+// Calls fn(el) when el comes within px of the screen. This page runs in a cross-origin frame, where rootMargin is ignored unless the root is explicit.
+function whenNear(px, fn) {
+  const cb = (es) => { for (const e of es) if (e.isIntersecting) fn(e.target); }, rootMargin = `${px}px 0px`;
+  try { return new IntersectionObserver(cb, { root: document, rootMargin }); }
+  catch { return new IntersectionObserver(cb, { rootMargin }); }
+}
+
+const DEVICE_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Taipei"; } catch { return "Asia/Taipei"; } })();
+const TZS = [
+  ["Asia/Taipei", "台北"], ["Asia/Shanghai", "上海／北京"], ["Asia/Hong_Kong", "香港"], ["Asia/Tokyo", "東京"],
+  ["Asia/Seoul", "首爾"], ["Asia/Singapore", "新加坡"], ["Asia/Kuala_Lumpur", "吉隆坡"], ["Asia/Bangkok", "曼谷"],
+  ["Australia/Sydney", "雪梨"], ["Australia/Melbourne", "墨爾本"], ["Australia/Brisbane", "布里斯本"], ["Australia/Perth", "伯斯"],
+  ["Pacific/Auckland", "奧克蘭"], ["Europe/London", "倫敦"], ["Europe/Paris", "巴黎"], ["Europe/Berlin", "柏林"],
+  ["Europe/Amsterdam", "阿姆斯特丹"], ["America/New_York", "紐約"], ["America/Chicago", "芝加哥"], ["America/Denver", "丹佛"],
+  ["America/Los_Angeles", "洛杉磯／舊金山"], ["America/Toronto", "多倫多"], ["America/Vancouver", "溫哥華"],
+];
+const tzLabel = (tz) => (TZS.find((t) => t[0] === tz) || [tz, tz.split("/").pop().replace(/_/g, " ")])[1];
+const MOODS = ["想你", "開心", "累累的", "好吃", "出門走走", "忙碌", "晚安"];
+const MAX_BYTES = 10 * 1024 * 1024;
+const PAGE = 30;      // posts drawn at a time; scrolling down draws more
+const WINDOW = 200;   // newest posts kept live; older ones are read when you get there
+
+/* ---------- links ---------- */
+// host, name, badge, colour, and a path the link must have when the host alone does not say what it is
+const PLATFORMS = [
+  [/(^|\.)instagram\.com$/, "Instagram", "IG", "#C13584"],
+  [/(^|\.)threads\.(net|com)$/, "Threads", "@", "#111111"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube", "▶", "#D62C2C"],
+  [/(^|\.)spotify\.com$/, "Spotify", "♫", "#1AA34A"],
+  [/(^|\.)(x\.com|twitter\.com)$/, "X", "X", "#333333"],
+  [/(^|\.)tiktok\.com$/, "TikTok", "TT", "#222222"],
+  [/(^|\.)facebook\.com$|(^|\.)fb\.watch$/, "Facebook", "f", "#2F64D6"],
+  [/^(maps\.app\.goo\.gl|maps\.google\.[a-z.]+)$/, "Google 地圖", "⌖", "#2E8B57"],
+  [/^(goo\.gl|(www\.)?google\.[a-z.]+)$/, "Google 地圖", "⌖", "#2E8B57", /^\/maps(\/|$)/],
+  [/(^|\.)netflix\.com$/, "Netflix", "N", "#B20710"],
+  [/(^|\.)music\.apple\.com$/, "Apple Music", "♪", "#E0344F"],
+];
+const KIND_WORD = { Instagram: { p: "貼文", reel: "Reels", reels: "Reels", stories: "限時動態" }, YouTube: { shorts: "Shorts", watch: "影片" } };
+const readable = (path) => { try { return decodeURIComponent(path); } catch { return path; } };
+function parseLink(raw) {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase();
+    const plat = PLATFORMS.find(([re, , , , path]) => re.test(host) && (!path || path.test(u.pathname)));
+    const seg = u.pathname.split("/").filter(Boolean);
+    let title = plat ? plat[1] : host.replace(/^www\./, "");
+    if (plat) {
+      const kinds = KIND_WORD[plat[1]] || {};
+      const kind = kinds[seg[0]] || (plat[1] === "Threads" && seg.includes("post") ? "串文" : "");
+      const who = seg.find((s) => s.startsWith("@")) || (plat[1] === "Instagram" && seg[0] && !kinds[seg[0]] ? "@" + seg[0] : "");
+      title = [plat[1], kind, who].filter(Boolean).join(" · ");
+    }
+    return { url: u.href, title, badge: plat ? plat[2] : host.replace(/^www\./, "").slice(0, 2).toUpperCase(), color: plat ? plat[3] : null, sub: host.replace(/^www\./, "") + readable(u.pathname).slice(0, 60) };
+  } catch { return null; }
+}
+function extractLinks(...texts) {
+  const out = [];
+  for (const t of texts) for (const m of (t || "").match(/https:\/\/[^\s<>"'）)」]+/g) || []) {
+    const l = parseLink(m.replace(/[.,!?。，！？]+$/, ""));
+    if (l && !out.includes(l.url)) out.push(l.url);
+  }
+  return out.slice(0, 4);
+}
+function linkCard(url) {
+  const l = parseLink(url);
+  if (!l) return null;
+  const a = h("a", { class: "lcard", href: l.url, target: "_blank", rel: "noopener noreferrer" },
+    h("span", { class: "badge", text: l.badge }),
+    h("span", { class: "lt" }, h("b", { text: l.title }), h("span", { text: l.sub })),
+    h("span", { class: "go", text: "打開 ↗" }));
+  if (l.color) a.querySelector(".badge").style.setProperty("--pc", l.color);
+  return a;
+}
+
+/* ---------- weather (each person reports their own) ---------- */
+const WX = [["晴", "☀︎"], ["多雲", "⛅︎"], ["陰", "☁︎"], ["下雨", "☂︎"], ["打雷", "ϟ"], ["下雪", "❄︎"], ["起霧", "≋"], ["風好大", "≈"]];
+const wxIcon = (k) => (WX.find((w) => w[0] === k) || [, ""])[1];
+function ago(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 2) return "剛剛";
+  if (m < 60) return m + " 分鐘前";
+  if (m < 1440) return Math.round(m / 60) + " 小時前";
+  return Math.round(m / 1440) + " 天前";
+}
+const AWAKE_FROM = 8, AWAKE_TO = 24;
+
+/* ---------- state ---------- */
+const S = {
+  db: null, assets: null, assetsKnown: false, user: null, myId: null, canWrite: null, ready: false, problem: "", slow: false,
+  members: {}, membersLoaded: false, settings: {}, settingsLoaded: false, profiles: {},
+  live: [], older: new Map(), posts: [], loaded: false, confirmed: false, reachedEnd: false, loadingOlder: false, olderFailed: false,
+  hearts: new Map(), replies: new Map(), // post id -> rows
+  filter: "all", terms: [], day: null, show: PAGE, matched: 0, fresh: new Set(), // terms and day come from the search form
+  replyDrafts: {}, editDrafts: {}, editingMeet: false, editingWx: false,
+};
+// null means the platform did not say, so writing is offered and a refusal decides (see write()).
+const canWrite = () => !!(S.db && S.myId && S.canWrite !== false);
+const knowsPeople = () => S.ready && S.membersLoaded;
+
+/* ---------- what is in a post ---------- */
+// Posts are shared data that others can write, so each field is checked before it is used.
+const textOf = (p) => (typeof p.text === "string" ? p.text : "");
+const filesOf = (p) => (Array.isArray(p.media) ? p.media : []).filter((m) => m && typeof m.id === "string" && /^[0-9a-f]{32}$/.test(m.id));
+const linksOf = (p) => (Array.isArray(p.links) ? p.links : []).filter((x) => typeof x === "string");
+
+/* ---------- dates ---------- */
+// Building an Intl.DateTimeFormat is slow and every post needs several, so each zone + options pair is built once and reused.
+const formatters = new Map();
+function formatter(locale, tz, opts) {
+  const key = locale + tz + JSON.stringify(opts);
+  let f = formatters.get(key);
+  if (!f) {
+    try { f = new Intl.DateTimeFormat(locale, { timeZone: tz, ...opts }); }
+    catch { f = new Intl.DateTimeFormat(locale, opts); } // unknown zone: use the device's
+    formatters.set(key, f);
+  }
+  return f;
+}
+const fmt = (ts, tz, opts) => formatter("zh-TW", tz, opts).format(ts);
+const hm = (ts, tz) => fmt(ts, tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dayOf = (ts, tz) => fmt(ts, tz, { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+function tzOffsetMin(tz, ts = Date.now()) {
+  const p = {};
+  for (const x of formatter("en-US", tz, { hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(ts)) p[x.type] = x.value;
+  return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ts / 1000) * 1000) / 60000);
+}
+function localHour(tz, ts) { const d = new Date(ts + tzOffsetMin(tz, ts) * 60000); return d.getUTCHours() + d.getUTCMinutes() / 60; }
+// A calendar day in a zone: its name (YYYY-MM-DD), when it begins and when the next one does. The second pass settles days on which the clocks change.
+const isoDay = (ts, tz) => new Date(ts + tzOffsetMin(tz, ts) * 60000).toISOString().slice(0, 10);
+function daySpan(iso, tz) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const begins = (day) => { const utc = Date.UTC(y, m - 1, day), guess = utc - tzOffsetMin(tz, utc) * 60000; return utc - tzOffsetMin(tz, guess) * 60000; };
+  return { iso, from: begins(d), to: begins(d + 1) };
+}
+const myTz = () => (S.myId && S.members[S.myId]?.tz) || DEVICE_TZ;
+const nameOf = (id) => (id && S.members[id]?.nickname) || (id && S.profiles[id]?.name) || (id === S.myId ? "你" : "對方");
+const diaryStart = () => Math.min(Date.now(), ...Object.values(S.members).map((m) => m.joinedAt).filter((t) => t > 0), S.posts.length ? S.posts[S.posts.length - 1].createdAt : Infinity);
+const otherIds = () => Object.keys(S.members).filter((id) => id !== S.myId).sort((a, b) => (S.members[a].joinedAt || 0) - (S.members[b].joinedAt || 0));
+
+/* ---------- messages ---------- */
+// One lasting message under the header, for things that stay true; toast() is for an action that just failed.
+function renderNotice() {
+  const msg = S.problem ? S.problem
+    : S.ready && S.db && !S.myId ? "還不知道你是哪一位，請重新整理。"
+    : S.canWrite === false ? "你目前只能看。"
+    : S.slow ? (S.loaded ? "目前連不上，先顯示上次看到的內容，可能不是最新的。" : "連線有點慢。如果一直沒有內容，請重新整理，或看看上面的連線設定。")
+    : "";
+  put($("#notice"), msg); $("#notice").hidden = !msg;
+}
+let toastTimer;
+function toast(msg) { put($("#toast"), msg); clearTimeout(toastTimer); toastTimer = setTimeout(() => put($("#toast"), ""), 5000); }
+function errText(e) {
+  const c = e && e.code;
+  if (c === "too_large" || c === "too_large_local") return "檔案超過 10MB。影片請先裁短，或改用微信傳。";
+  if (c === "unsupported_type") return "這種檔案格式不支援。照片請用 JPG／PNG，影片請用 MP4。" + (e.message ? `（${e.message}）` : "");
+  if (c === "decode") return "這張照片讀不出來（可能是 HEIC），請先轉成 JPG 再試。";
+  if (c === "quota_or_state" || c === "quota_exceeded") return "手機空間不夠，還沒存進去。清出一些空間再試。";
+  if (c === "rate_limited" || c === "resource_exhausted") return "動作太快了，等幾秒再試。";
+  if (c === "unavailable" || c === "store_unavailable" || c === "upstream_error") return "連線不太穩，等一下再試一次。";
+  if (c === "revoked" || c === "upstream_auth" || c === "capability_disabled") return "和日記本的連線中斷了，請重新整理頁面。";
+  if (c === "not_granted" || c === "permission-denied" || c === "permission_denied") return "沒有寫入權限。";
+  return "沒有成功，請再試一次。";
+}
+
+/* ---------- saving ---------- */
+async function retry(fn) { // these two codes are passing trouble and worth exactly one more try
+  try { return await fn(); }
+  catch (e) {
+    if (e?.code !== "unavailable" && e?.code !== "store_unavailable") throw e;
+    await sleep(400 + Math.random() * 600);
+    return fn();
+  }
+}
+// Every database write goes through here. A viewer without permission is refused with invalid_argument: from then on the page is read-only and says why.
+async function write(fn) {
+  try { return await retry(fn); }
+  catch (e) {
+    if (e?.code !== "invalid_argument" || S.canWrite === true) throw e;
+    S.canWrite = false; paint();
+    throw { code: "not_granted" };
+  }
+}
+
+/* ---------- clocks & ribbon ---------- */
+function people() {
+  if (!knowsPeople()) return [{ id: null, tz: DEVICE_TZ, name: "你", me: true }];
+  const list = [{ id: S.myId, tz: myTz(), name: S.members[S.myId] ? nameOf(S.myId) : "你", me: true }];
+  for (const id of otherIds()) list.push({ id, tz: S.members[id].tz || DEVICE_TZ, name: nameOf(id), me: false });
+  return list.slice(0, 2);
+}
+let clockSig = "", clockCards = [];
+function renderClocks() {
+  const now = Date.now(), ps = people();
+  // Cards are rebuilt only when a person or their weather changes; every minute just the text inside them does.
+  const sig = JSON.stringify([ps, ps.map((p) => S.members[p.id]?.weather), knowsPeople(), canWrite()]);
+  if (sig !== clockSig) {
+    clockSig = sig; clockCards = ps.map(clockCard);
+    const second = ps.length > 1 ? [] : [knowsPeople() ? inviteCard() : waitCard()];
+    $("#clocks").replaceChildren(...clockCards.map((c) => c.el), ...second);
+  }
+  for (const c of clockCards) c.tick(now);
+  // Two clocks that show the same time say nothing: then only names and weather stay, on one line, and the shared-hours ribbon goes. Another time zone brings both back.
+  const [a, b] = ps, apart = !!b && tzOffsetMin(a.tz, now) !== tzOffsetMin(b.tz, now);
+  $("#clocks").classList.toggle("compact", !apart && (!!b || !knowsPeople()));
+  $("#ribbonBox").hidden = !apart;
+  if (apart) renderRibbon(ps, now);
+}
+function clockCard(p) {
+  const w = S.members[p.id]?.weather, told = w && typeof w.kind === "string";
+  const time = h("div", { class: "time" }), meta = h("div", { class: "meta" }), state = h("span", { class: "state" });
+  const at = told && typeof w.at === "number" ? h("small") : null;
+  const edit = p.me && canWrite() && S.members[p.id] ? h("button", { class: "link", onclick: () => { S.editingWx = true; renderWxEdit(); } }, w ? "更新" : "回報天氣") : null;
+  const wx = !told ? h("div", { class: "wx" }, p.me ? null : h("small", { text: "還沒回報天氣" }), edit)
+    : h("div", { class: "wx" },
+      h("b", { text: `${wxIcon(w.kind)} ${w.kind}${typeof w.temp === "number" ? ` ${w.temp}°C` : ""}` }),
+      typeof w.note === "string" && w.note ? h("span", { text: w.note }) : null, at, edit);
+  return {
+    el: h("div", { class: "clock " + (p.me ? "me" : "you") }, h("div", { class: "who" }, h("span", { text: p.me && p.name !== "你" ? p.name + "（你）" : p.name })), time, meta, wx, state),
+    tick(now) {
+      const hr = localHour(p.tz, now);
+      put(time, hm(now, p.tz));
+      put(meta, tzLabel(p.tz) + " · " + fmt(now, p.tz, { month: "numeric", day: "numeric", weekday: "short" }));
+      put(state, hr < AWAKE_FROM || hr >= AWAKE_TO ? "應該在睡覺" : hr < 12 ? "早上" : hr < 18 ? "下午" : "晚上");
+      if (at) put(at, ago(w.at));
+    },
+  };
+}
+const inviteCard = () => h("div", { class: "clock ghost" }, "等對方加入", h("span", { class: "meta", text: "到上面的「連線設定」複製連線碼傳給對方。對方設定好名字後，這裡會出現那邊的時間。" }));
+const waitCard = () => h("div", { class: "clock you wait", "aria-hidden": "true" }, h("div", { class: "who", text: "…" }), h("div", { class: "time", text: "--:--" }), h("div", { class: "meta", text: "…" }), h("div", { class: "wx" }), h("span", { class: "state", text: "…" }));
+function renderWxEdit() {
+  const box = $("#wxEdit");
+  box.hidden = !S.editingWx;
+  if (!S.editingWx) return;
+  const cur = S.members[S.myId]?.weather || {};
+  let kind = cur.kind || null;
+  const chips = h("div", { class: "moods" }, WX.map(([k, ic]) => h("button", { class: "chip", "aria-pressed": k === kind ? "true" : "false", onclick: (e) => {
+    kind = k; for (const b of chips.children) b.setAttribute("aria-pressed", b === e.currentTarget ? "true" : "false");
+  } }, `${ic} ${k}`)));
+  const temp = h("input", { type: "number", id: "wxTemp", min: "-40", max: "50", step: "1", value: typeof cur.temp === "number" ? cur.temp : "" });
+  const note = h("input", { type: "text", id: "wxNote", maxlength: "30", placeholder: "例如：好冷想喝熱可可", "aria-label": "想補充的話" });
+  const st = h("span", { class: "status", role: "status" });
+  box.replaceChildren(
+    h("h2", {}, "你那邊現在的天氣"),
+    chips,
+    h("div", { class: "row" }, h("label", { for: "wxTemp" }, "氣溫", temp, "°C"), note),
+    h("div", { class: "row" },
+      h("button", { class: "primary", onclick: async () => {
+        if (!kind) { st.textContent = "選一個天氣"; return; }
+        const t = temp.value === "" ? null : Math.round(Number(temp.value));
+        try {
+          await write(() => S.db.doc("members/" + S.myId).update({ weather: { kind, temp: Number.isFinite(t) ? t : null, note: note.value.trim() || null, at: Date.now() } }));
+          S.editingWx = false; renderWxEdit();
+        } catch (e) { st.textContent = errText(e); }
+      } }, "更新"),
+      h("button", { class: "link", onclick: () => { S.editingWx = false; renderWxEdit(); } }, "取消"),
+      st));
+}
+let ribbonSig = "";
+function renderRibbon([a, b], now) {
+  const nowH = Math.floor(localHour(a.tz, now));
+  const off = b ? (tzOffsetMin(b.tz, now) - tzOffsetMin(a.tz, now)) / 60 : 0;
+  const sig = [a.tz, b?.tz, b?.name, nowH, off, knowsPeople()].join("|");
+  if (sig === ribbonSig) return;
+  ribbonSig = sig;
+  const startOfDay = now - localHour(a.tz, now) * 3600000;
+  const awake = (tz, t) => { const x = localHour(tz, t); return x >= AWAKE_FROM && x < AWAKE_TO; };
+  const both = [], cells = [];
+  for (let i = 0; i < 24; i++) {
+    const t = startOfDay + i * 3600000 + 1800000;
+    const aw = awake(a.tz, t), bw = b ? awake(b.tz, t) : false;
+    if (aw && bw) both.push(i);
+    cells.push(h("i", { class: (aw && bw ? "ab" : aw ? "a" : bw ? "b" : "") + (i === nowH ? " now" : ""), title: `${i}:00` }));
+  }
+  $("#ribbon").replaceChildren(...cells);
+  const note = $("#ribbonNote");
+  if (!b) { if (knowsPeople()) note.textContent = "以你的時間顯示。對方加入後，紫色會標出你們都醒著、可以通話的時段。"; return; }
+  const ranges = [];
+  for (const i of both) { const r = ranges[ranges.length - 1]; if (r && r[1] === i) r[1] = i + 1; else ranges.push([i, i + 1]); }
+  const diff = off === 0 ? "同一個時間" : `${b.name}比你${off > 0 ? "快" : "慢"} ${Math.abs(off)} 小時`;
+  const pad = (x) => String(x).padStart(2, "0");
+  note.replaceChildren(diff + "。都醒著的時段（你的時間）：",
+    ...(ranges.length ? ranges.flatMap(([x, y], i) => [i ? "、" : "", h("b", { text: `${pad(x)}–${pad(y)}` })]) : ["幾乎沒有，辛苦了"]));
+}
+
+/* ---------- next meeting ---------- */
+function daysUntil(date) {
+  const [y, m, d] = date.split("-").map(Number), now = Date.now();
+  const t = new Date(now + tzOffsetMin(myTz(), now) * 60000);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())) / 86400000);
+}
+const markEmpty = (el) => el.toggleAttribute("data-empty", !el.value); // see [data-empty] in the styles
+let meetSig = "";
+function renderMeet() {
+  const box = $("#meet"), known = S.ready && S.settingsLoaded;
+  const date = known && /^\d{4}-\d\d-\d\d$/.test(S.settings.meetDate) ? S.settings.meetDate : null;
+  const days = date ? daysUntil(date) : null;
+  // Redrawn only when it would look different, so an update from the other side cannot wipe a date being picked.
+  const sig = S.editingMeet ? "editing" : [known, date, days, canWrite()].join("|");
+  if (sig === meetSig) return;
+  meetSig = sig;
+  box.classList.toggle("wait", !known);
+  if (!known) { box.replaceChildren(h("div", { class: "big", text: "0" }), h("div", { class: "txt" }, "…", h("small", { text: "…" }))); return; }
+  if (S.editingMeet) {
+    const inp = h("input", { type: "date", id: "meetInput", value: date || "", "data-empty": !date, oninput: () => markEmpty(inp), "aria-label": "下次見面的日期" });
+    box.replaceChildren(h("div", { class: "txt" }, "下次見面是哪一天？"),
+      h("div", { class: "inline-edit" }, inp,
+        h("button", { class: "primary", onclick: async () => {
+          try { await write(() => S.db.doc("settings/main").set({ ...S.settings, meetDate: inp.value || null, by: S.myId, at: Date.now() })); S.editingMeet = false; renderMeet(); }
+          catch (e) { toast(errText(e)); }
+        } }, "儲存"),
+        h("button", { class: "link", onclick: () => { S.editingMeet = false; renderMeet(); } }, "取消")));
+    return;
+  }
+  const edit = canWrite() ? h("button", { class: "link", onclick: () => { S.editingMeet = true; renderMeet(); } }, date ? "改日期" : "設定日期") : "";
+  if (!date) { box.replaceChildren(h("div", { class: "txt" }, "還沒定下次見面的日子", h("small", { text: "定好之後，這裡會每天倒數。" })), edit); return; }
+  const [, m, d] = date.split("-").map(Number), label = `${m}月${d}日`;
+  if (days > 0) box.replaceChildren(h("div", { class: "big", text: days }), h("div", { class: "txt" }, "天後見面", h("small", { text: label })), edit);
+  else if (days === 0) box.replaceChildren(h("div", { class: "big", text: "今天" }), h("div", { class: "txt" }, "就是今天見面", h("small", { text: label })), edit);
+  else box.replaceChildren(h("div", { class: "txt" }, `上次見面是 ${label}`, h("small", { text: "定下一次吧。" })), edit);
+}
+
+/* ---------- setup ---------- */
+function fillTzSelect(selected) {
+  const opts = [...TZS];
+  if (!opts.some((t) => t[0] === selected)) opts.unshift([selected, tzLabel(selected)]);
+  $("#tzSel").replaceChildren(...opts.map(([v, l]) => h("option", { value: v, text: `${l}（${v}）`, selected: v === selected })));
+}
+let nickTyped = false;
+$("#nick").addEventListener("input", () => { nickTyped = true; });
+function openSetup() {
+  const me = S.members[S.myId];
+  nickTyped = false;
+  $("#nick").value = me?.nickname || S.profiles[S.myId]?.name || "";
+  fillTzSelect(me?.tz || DEVICE_TZ);
+  $("#cancelMe").hidden = !me;
+  $("#setupStatus").textContent = "";
+  $("#setup").hidden = false;
+  $("#nick").focus();
+}
+function renderSetup() {
+  const joining = knowsPeople() && canWrite() && !S.members[S.myId];
+  if (!canWrite()) $("#setup").hidden = true;
+  else if (joining && $("#setup").hidden) openSetup();
+  else if (joining && !nickTyped && !$("#nick").value) $("#nick").value = S.profiles[S.myId]?.name || ""; // the account name can arrive after the form
+}
+$("#editMe").addEventListener("click", openSetup);
+$("#cancelMe").addEventListener("click", () => { $("#setup").hidden = true; });
+$("#saveMe").addEventListener("click", async () => {
+  const nickname = $("#nick").value.trim();
+  if (!nickname) { $("#setupStatus").textContent = "取個名字吧"; return; }
+  try {
+    const prev = S.members[S.myId] || {};
+    await write(() => S.db.doc("members/" + S.myId).set({ ...prev, nickname, tz: $("#tzSel").value, joinedAt: prev.joinedAt || Date.now() }));
+    $("#setup").hidden = true; $("#setupStatus").textContent = "";
+  } catch (e) { $("#setupStatus").textContent = errText(e); }
+});
+
+/* ---------- unsent drafts ---------- */
+// Kept in this browser, per person, so a reload or a phone dropping the tab does not lose what was being written. Photos cannot be kept this way.
+const draftKey = () => "two-diary-draft" + (window.DEMO_DB || "") + ":" + S.myId;
+const draftNow = () => ({ text: $("#postText").value, link: $("#linkInput").value, mood: composer.mood, replies: S.replyDrafts, edits: S.editDrafts });
+let draftTimer;
+function saveDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, 300); }
+function flushDraft() {
+  clearTimeout(draftTimer);
+  if (!S.myId) return;
+  const d = draftNow(), empty = !d.text && !d.link && !d.mood && !Object.keys(d.replies).length && !Object.keys(d.edits).length;
+  try { if (empty) localStorage.removeItem(draftKey()); else localStorage.setItem(draftKey(), JSON.stringify(d)); } catch {}
+}
+function restoreDraft(d) { // fills only what is still empty
+  if (!d || typeof d !== "object") return;
+  const back = (el, v) => { if (typeof v !== "string" || !v || el.value) return false; el.value = v; return true; };
+  const text = back($("#postText"), d.text), link = back($("#linkInput"), d.link);
+  if (link) composer.showLink();
+  if (!composer.mood && MOODS.includes(d.mood)) composer.setMood(d.mood);
+  if (d.replies && typeof d.replies === "object") for (const [id, v] of Object.entries(d.replies)) {
+    if (typeof v !== "string" || S.replyDrafts[id]) continue;
+    S.replyDrafts[id] = v;
+    const inp = document.getElementById("reply-" + id);
+    if (inp) back(inp, v);
+  }
+  if (d.edits && typeof d.edits === "object") S.editDrafts = { ...d.edits, ...S.editDrafts };
+  if (text || link) $("#postStatus").textContent = "幫你留著上次沒寫完的內容";
+}
+addEventListener("pagehide", flushDraft);
+
+/* ---------- the writing form ---------- */
+async function decodeImage(file) {
+  try { return await createImageBitmap(file); } catch {}
+  const url = URL.createObjectURL(file), img = new Image();
+  try { img.src = url; await img.decode(); return img; }
+  catch { throw { code: "decode" }; }
+  finally { URL.revokeObjectURL(url); }
+}
+// Phone photos are 12 megapixels or more, but nobody sees past about 4 here: shrinking them makes uploading and reading several times lighter.
+// Screenshots (PNG) and very long or wide pictures keep their pixels, because their text would become unreadable.
+const KEEP_TYPES = ["image/jpeg", "image/png", "image/webp"], KEEP_BYTES = 3 * 1048576, KEEP_PIXELS = 4.5e6;
+async function prepare(p) {
+  const f = p.file, t = f.type || "", dims = (w, hgt) => (w > 0 && hgt > 0 ? { w, h: hgt } : {});
+  if (p.kind === "video") {
+    if (f.size > MAX_BYTES) throw { code: "too_large_local" };
+    const v = p.el?.querySelector("video");
+    return { blob: f, type: t === "video/webm" || /\.webm$/i.test(f.name) ? "video/webm" : "video/mp4", media: { kind: "video", ...dims(v?.videoWidth, v?.videoHeight) } };
+  }
+  const gif = t === "image/gif" && f.size <= MAX_BYTES, light = KEEP_TYPES.includes(t) && f.size <= KEEP_BYTES;
+  let src;
+  try { src = await decodeImage(f); }
+  catch (e) { if (gif || light) return { blob: f, type: t, media: { kind: "image" } }; throw e; }
+  try {
+    const w = src.naturalWidth || src.width, hgt = src.naturalHeight || src.height;
+    const stretched = Math.max(w, hgt) / Math.min(w, hgt) > 2.3;
+    if (gif || (light && (t === "image/png" || stretched || w * hgt <= KEEP_PIXELS))) return { blob: f, type: t, media: { kind: "image", ...dims(w, hgt) } };
+    const s = Math.min(1, stretched ? Math.sqrt(KEEP_PIXELS / (w * hgt)) : 2400 / Math.max(w, hgt));
+    const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(hgt * s);
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); // JPEG has no transparency; without this it turns black
+    g.imageSmoothingQuality = "high"; g.drawImage(src, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.86));
+    if (!blob) throw { code: "decode" };
+    return { blob, type: "image/jpeg", media: { kind: "image", ...dims(c.width, c.height) } };
+  } finally { src.close?.(); }
+}
+// The same parts write a new post and change an old one. `el` holds the elements; on.changed runs after every change, on.busy when saving starts and ends.
+function postForm(el, on) {
+  const f = { el, mood: null, files: [], busy: false }; // a file: { kind, url, file (new ones only), done (what the post will store) }
+  const say = (msg) => put(el.status, msg);
+  f.setMood = (m) => { f.mood = m; for (const b of el.moods.children) b.setAttribute("aria-pressed", b.textContent === m ? "true" : "false"); };
+  f.showLink = () => { const v = el.link.value.trim(), card = v ? linkCard(v) : null; el.card.replaceChildren(...(card ? [card] : [])); };
+  const fill = (el, p) => { if (!p.file) loadMedia(el, p.done.id); return el; }; // one the post already has comes from the store
+  const showFiles = () => el.files.replaceChildren(...f.files.map((p) => p.el || (p.el = h("div", { class: "pv" },
+    p.kind === "video" ? fill(h("video", { src: p.file && p.url, muted: true, playsinline: true, preload: "metadata" }), p) : fill(h("img", { src: p.file && p.url, alt: "" }), p),
+    p.file ? h("span", { class: "tag", text: (p.file.size / 1048576).toFixed(1) + "MB" }) : null,
+    h("button", { type: "button", "aria-label": "移除", onclick: () => { if (f.busy) return; release(p); f.files = f.files.filter((x) => x !== p); showFiles(); on.changed(); } }, "×")))));
+  // A new file that an earlier try uploaded but no post uses is deleted again. One the post already had stays until the post is saved without it.
+  const release = (p) => { if (!p.file) return; URL.revokeObjectURL(p.url); if (p.done && S.assets) S.assets.delete(p.done.id).catch(() => {}); };
+  f.discard = () => f.files.forEach(release);
+  f.fill = ({ text = "", link = "", mood = null, files = [] }) => {
+    for (const p of f.files) if (p.file) URL.revokeObjectURL(p.url);
+    el.text.value = text; el.link.value = link; f.files = files; f.setMood(mood); f.showLink(); showFiles();
+  };
+  el.moods.replaceChildren(...MOODS.map((m) => h("button", { type: "button", class: "chip", "aria-pressed": "false", onclick: () => { f.setMood(f.mood === m ? null : m); on.changed(); } }, m)));
+  el.text.addEventListener("input", () => { say(""); on.changed(); });
+  el.link.addEventListener("input", () => { say(""); f.showLink(); on.changed(); });
+  el.pick.addEventListener("change", () => {
+    say("");
+    for (const file of f.busy ? [] : el.pick.files) {
+      if (f.files.length >= 6) { say("一篇最多 6 個檔案"); break; }
+      const isVideo = (file.type || "").startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
+      if (isVideo && file.size > MAX_BYTES) { say(`「${file.name}」${(file.size / 1048576).toFixed(0)}MB，` + errText({ code: "too_large" })); continue; }
+      f.files.push({ file, kind: isVideo ? "video" : "image", url: URL.createObjectURL(file), done: null });
+    }
+    el.pick.value = "";
+    showFiles();
+  });
+  // Two at a time. A finished file is remembered on its item, so pressing the button again after an error carries on instead of starting over.
+  async function upload() {
+    const fresh = f.files.filter((p) => p.file), todo = fresh.filter((p) => !p.done);
+    let failed = null;
+    const progress = () => say(`上傳中 ${Math.min(fresh.filter((p) => p.done).length + 1, fresh.length)}／${fresh.length}…（影片會比較久）`);
+    const lane = async () => {
+      while (todo.length && !failed) {
+        const p = todo.shift();
+        try {
+          const { blob, type, media } = await prepare(p);
+          const r = await retry(() => S.assets.upload(blob, { type }));
+          p.done = { id: r.id, ...media }; progress();
+        } catch (e) { failed = failed || e; }
+      }
+    };
+    if (todo.length) { if (!S.assets) throw { code: "not_granted" }; progress(); await Promise.all([lane(), lane()]); }
+    if (failed) throw failed;
+    return f.files.map((p) => p.done);
+  }
+  const setBusy = (is) => { f.busy = el.text.readOnly = el.link.readOnly = is; on.busy(); };
+  // Checks what was written, uploads the new files, then hands the fields to store(). Whatever fails is said in the form, and nothing in it is lost.
+  f.submit = async (store) => {
+    if (f.busy) return;
+    const text = el.text.value.trim(), raw = el.link.value.trim(), link = raw ? parseLink(raw) : null, mood = f.mood;
+    if (raw && !link) return say("連結看起來不對，請貼完整的 https:// 網址");
+    const links = [...new Set([...(link ? [link.url] : []), ...extractLinks(text)])].slice(0, 4);
+    if (!text && !f.files.length && !links.length) return say("寫點什麼，或加一張照片、一個連結吧");
+    setBusy(true);
+    try { await store({ text, mood, media: await upload(), links }); }
+    catch (e) { say(errText(e)); }
+    finally { setBusy(false); }
+  };
+  return f;
+}
+
+/* ---------- composer ---------- */
+const composer = postForm(
+  { text: $("#postText"), moods: $("#moods"), files: $("#previews"), link: $("#linkInput"), card: $("#linkPreview"), pick: $("#fileInput"), status: $("#postStatus") },
+  { changed: saveDraft, busy: () => renderComposer() });
+function renderComposer() {
+  const me = S.members[S.myId], ready = knowsPeople() && canWrite() && !!me;
+  // While the diary is loading the box is already in place and takes text; only sending waits.
+  const loading = !knowsPeople() && !S.problem && S.canWrite !== false && !(S.ready && !S.myId);
+  $("#composer").hidden = !ready && !loading;
+  $("#postBtn").disabled = !ready || composer.busy;
+  $("#editMe").disabled = !ready;
+  if (!ready) return;
+  put($("#whoName"), nameOf(S.myId));
+  put($("#whoWhere"), `的身份記錄 · ${tzLabel(myTz())} ${hm(Date.now(), myTz())}`);
+  const noUploads = S.assetsKnown && !S.assets;
+  $("#attachLabel").hidden = noUploads;
+  if (noUploads && !$("#postStatus").textContent) $("#postStatus").textContent = "現在不能上傳照片影片";
+}
+$("#postBtn").addEventListener("click", () => composer.submit(async (v) => {
+  const ref = S.db.collection("posts").doc(); // the id is fixed before saving, so a retry cannot post twice
+  await write(() => ref.set({ author: S.myId, ...v, createdAt: Date.now(), tz: myTz() }));
+  composer.fill({}); flushDraft();
+  if (finding()) closeFinder(); // a search would hide the new post
+  const st = $("#postStatus"); st.textContent = "記下來了";
+  setTimeout(() => { if (st.textContent === "記下來了") st.textContent = ""; }, 2500);
+}));
+
+/* ---------- editing a post ---------- */
+// The form opens inside the card, in place of the text, files and links. What was changed is kept as a draft until it is saved or given up.
+function openEditor(c) {
+  const p = c.row, files = filesOf(p), inText = extractLinks(textOf(p));
+  const [link = "", ...others] = linksOf(p).filter((u) => !inText.includes(u)); // the field takes one link; a post that somehow has more keeps them
+  const el = {
+    text: h("textarea", { "aria-label": "日記內容" }), moods: h("div", { class: "moods", role: "group", "aria-label": "心情" }),
+    files: h("div", { class: "previews" }), pick: h("input", { type: "file", accept: "image/*,video/*", multiple: true, hidden: true }),
+    link: h("input", { type: "text", inputmode: "url", placeholder: "分享連結（可留空）", "aria-label": "分享連結" }), card: h("div", { class: "chips-preview" }),
+    status: h("span", { class: "status", role: "status" }),
+  };
+  const save = h("button", { type: "button", class: "primary" }, "儲存"), cancel = h("button", { type: "button", class: "link" }, "取消");
+  const form = postForm(el, {
+    changed() { S.editDrafts[p.id] = { text: el.text.value, link: el.link.value, mood: form.mood }; saveDraft(); },
+    busy() { save.disabled = cancel.disabled = form.busy; },
+  });
+  const now = () => JSON.stringify([el.text.value, el.link.value, form.mood, form.files.map((x) => x.url)]);
+  const start = { text: textOf(p), link, mood: p.mood ?? null, files: files.map((m) => ({ kind: m.kind, url: m.id, done: m })) };
+  form.fill(start);
+  const untouched = now(), kept = S.editDrafts[p.id];
+  if (kept && typeof kept === "object") {
+    form.fill({ ...start, text: String(kept.text ?? start.text), link: String(kept.link ?? start.link), mood: kept.mood === start.mood || MOODS.includes(kept.mood) ? kept.mood : null });
+    if (now() !== untouched) el.status.textContent = "幫你留著上次沒改完的內容";
+  }
+  const close = () => {
+    c.editor = null; delete S.editDrafts[p.id]; flushDraft();
+    paint(); arrange(c); c.edit.textContent = "編輯"; c.edit.focus({ preventScroll: true });
+  };
+  askFirst(cancel, "放棄修改？", () => { form.discard(); close(); }, () => now() === untouched);
+  save.addEventListener("click", () => form.submit(async (v) => {
+    const old = c.row, next = { ...v, links: [...new Set([...v.links, ...others])].slice(0, 4) };
+    if (JSON.stringify([next.text, next.mood, next.media, next.links]) !== JSON.stringify([textOf(old), old.mood ?? null, filesOf(old), linksOf(old)])) {
+      next.editedAt = Date.now();
+      await write(() => S.db.doc("posts/" + p.id).update(next));
+      if (S.older.has(p.id)) { S.older.set(p.id, { ...S.older.get(p.id), ...next }); mergePosts(); } // older posts have no live updates to do this
+      for (const m of files) if (S.assets && !next.media.some((x) => x.id === m.id)) S.assets.delete(m.id).catch(() => {});
+    }
+    form.fill({}); close();
+  }));
+  c.editor = h("div", { class: "editor", role: "group", "aria-label": "編輯日記" }, el.text, el.moods, el.files, h("div", { class: "linkrow" }, el.link), el.card,
+    h("div", { class: "row" }, S.assetsKnown && !S.assets ? null : h("label", { class: "attach" }, "＋ 照片／影片", el.pick), el.status, h("div", { class: "ends" }, cancel, save)));
+  arrange(c);
+  if (!CSS.supports("field-sizing", "content")) el.text.style.height = el.text.scrollHeight + 2 + "px";
+  el.text.focus(); el.text.setSelectionRange(el.text.value.length, el.text.value.length);
+}
+
+/* ---------- this day in the past ---------- */
+// What the two of you wrote on this date in earlier years or, in a young diary, one month and half a year ago.
+// Days that lie before the posts already here are read once a day, one small read for each.
+let pastKey = "", pastDays = [], pastSig = "", pastAll = false;
+const pastRows = new Map();
+function findPastDays(tz) {
+  const [y, m, d] = isoDay(Date.now(), tz).split("-").map(Number), start = diaryStart(), first = +isoDay(start, tz).slice(0, 4), out = [];
+  const add = (label, year, yy, mm) => {
+    const day = new Date(Date.UTC(yy, mm - 1, d));
+    if (day.getUTCDate() !== d) return; // that month has no such day
+    const span = daySpan(day.toISOString().slice(0, 10), tz);
+    if (span.to > start) out.push({ label, year, ...span });
+  };
+  for (let k = 1; y - k >= first; k++) add(`${k} 年前`, true, y - k, m);
+  add("一個月前", false, y, m - 1); add("半年前", false, y, m - 6);
+  return out;
+}
+async function readPast() {
+  const oldest = S.posts.length ? S.posts[S.posts.length - 1].createdAt : 0;
+  await Promise.all(pastDays.filter((g) => hasOlder() && g.from < oldest).map(async (g) => {
+    const q = S.db.collection("posts").where("createdAt", ">=", g.from).where("createdAt", "<", g.to).orderBy("createdAt").limit(20);
+    try { for (const p of rows(await retry(() => q.get()))) pastRows.set(p.id, p); } catch {} // a nicety: without it there is just less to show
+    paint();
+  }));
+}
+function renderPast() {
+  if (!S.ready || !S.loaded || !knowsPeople()) return;
+  const tz = myTz(), key = [isoDay(Date.now(), tz), tz, S.confirmed].join();
+  if (key !== pastKey) { pastKey = key; pastDays = findPastDays(tz); pastAll = false; pastRows.clear(); readPast(); }
+  let groups = pastDays.map((g) => {
+    const that = (p) => p.createdAt >= g.from && p.createdAt < g.to, here = S.posts.filter(that), ids = new Set(here.map((p) => p.id));
+    return { ...g, posts: [...here, ...[...pastRows.values()].filter((p) => that(p) && !ids.has(p.id))].sort((a, b) => a.createdAt - b.createdAt) };
+  }).filter((g) => g.posts.length);
+  const years = groups.some((g) => g.year);
+  if (years) groups = groups.filter((g) => g.year);
+  const more = pastAll ? 0 : Math.max(0, groups.length - 3);
+  if (more) groups = groups.slice(0, 3);
+  const sig = JSON.stringify([more, groups.map((g) => [g.label, g.posts.map((p) => [p.id, p.text, p.media, nameOf(p.author)])])]);
+  if (sig === pastSig) return;
+  pastSig = sig;
+  $("#past").hidden = !groups.length;
+  $("#past").replaceChildren(...(groups.length ? [
+    h("h2", { text: years ? "那年今天" : groups.length > 1 ? "以前的今天" : groups[0].label + "的今天" }),
+    ...groups.map(pastEntry),
+    more ? h("button", { class: "link", onclick: () => { pastAll = true; renderPast(); } }, `再看更早的 ${more} 年`) : "",
+  ] : []));
+}
+function pastEntry(g) {
+  const pic = g.posts.flatMap(filesOf).find((m) => m.kind !== "video"), rest = g.posts.length - 2;
+  const gist = (p) => textOf(p).trim() || (filesOf(p).some((m) => m.kind === "video") ? "放了一段影片" : filesOf(p).length ? "放了照片" : "分享了連結");
+  return h("button", { class: "then", onclick: () => jumpTo(g.iso) },
+    pic ? loadMedia(h("img", { alt: "", decoding: "async", onerror: (e) => e.target.remove() }), pic.id) : null,
+    h("span", { class: "lines" },
+      h("small", {}, h("b", { text: g.label }), " · " + dayOf(g.from, myTz())),
+      g.posts.slice(0, 2).map((p) => h("span", { class: "line" }, h("b", { class: p.author === S.myId ? "mine" : "", text: nameOf(p.author) }), gist(p))),
+      rest > 0 ? h("small", { text: `還有 ${rest} 篇` }) : null));
+}
+
+/* ---------- search, and going to a day ---------- */
+const finding = () => S.terms.length > 0 || !!S.day;
+const plain = (s) => s.normalize("NFKC").toLowerCase(); // ＡＢＣ, ABC and abc are the same to a reader
+const haystacks = new WeakMap(); // post -> its searchable text; made again when the post or its replies change
+function haystack(p) {
+  const replies = S.replies.get(p.id) || NONE, had = haystacks.get(p);
+  if (had && same(had.replies, replies)) return had.text;
+  const text = plain([textOf(p), p.mood, ...linksOf(p).map(readable), ...replies.map((r) => r.text)].filter((x) => typeof x === "string").join("\n"));
+  haystacks.set(p, { replies, text });
+  return text;
+}
+const isFound = (p) => (!S.day || p.createdAt < S.day.to) && S.terms.every((t) => haystack(p).includes(t));
+let beforeStart = false;
+function runFinder() {
+  const tz = myTz(), field = $("#findDay"), iso = field.value, terms = plain($("#findText").value).split(/\s+/).filter(Boolean);
+  markEmpty(field);
+  beforeStart = !!iso && iso < isoDay(diaryStart(), tz);
+  const day = iso && !beforeStart ? daySpan(iso, tz) : null;
+  if (!same(terms, S.terms) || day?.iso !== S.day?.iso) { S.terms = terms; S.day = day; S.show = PAGE; S.olderFailed = false; }
+  renderFeed();
+  return readBack();
+}
+function openFinder() {
+  const tz = myTz(), field = $("#findDay");
+  field.min = isoDay(diaryStart(), tz); field.max = isoDay(Date.now(), tz);
+  $("#finder").hidden = false; $("#findBtn").setAttribute("aria-expanded", "true");
+}
+function closeFinder() {
+  $("#findText").value = $("#findDay").value = "";
+  $("#finder").hidden = true; $("#findBtn").setAttribute("aria-expanded", "false");
+  runFinder();
+}
+async function jumpTo(iso) {
+  setFilter("all"); // a filter could hide the very post that was tapped
+  openFinder(); $("#findText").value = ""; $("#findDay").value = iso;
+  const go = () => $("#filters").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const wait = runFinder(), far = S.loadingOlder;
+  go(); await wait;
+  if (far) go(); // the page was too short to scroll that far until the posts arrived
+}
+$("#findBtn").addEventListener("click", () => {
+  if (!$("#finder").hidden) return closeFinder();
+  openFinder();
+  if (matchMedia("(pointer: fine)").matches) $("#findText").focus(); // on a phone the keyboard would cover the date field
+});
+$("#findReset").addEventListener("click", () => { closeFinder(); $("#findBtn").focus(); });
+$("#findText").addEventListener("input", (e) => { if (!e.isComposing) runFinder(); }); // half-typed 注音 is not a search
+$("#findText").addEventListener("compositionend", runFinder);
+$("#findDay").addEventListener("change", runFinder);
+$("#findText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) e.target.blur(); }); // the search key puts the keyboard away; 229 is Safari's Enter that only picks a word
+function renderFinder(list) {
+  const waiting = needsOlder() && !S.olderFailed, n = list.length;
+  $("#findBtn").hidden = !S.posts.length; $("#findReset").hidden = !finding() && !beforeStart;
+  put($("#findStatus"), beforeStart ? `日記是從 ${dayOf(diaryStart(), myTz())} 開始的`
+    : S.terms.length ? (waiting ? `目前找到 ${n} 篇，還在翻更早的日記…` : n ? `找到 ${n} 篇` : "")
+    : S.day && n && list[0].createdAt < S.day.from ? `${fmt(S.day.from, myTz(), { month: "long", day: "numeric" })}沒有${S.filter === "all" ? "日記" : "這類日記"}，先從更早的看起` : "");
+}
+// Colours the words that were searched for, without touching the cards.
+function markFound(cards) {
+  if (!window.Highlight || !CSS.highlights) return;
+  const ranges = [];
+  for (const c of S.terms.length ? cards : NONE) for (const root of [c.text, c.list]) {
+    const walk = root && document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walk?.nextNode()); ) {
+      const s = node.data.toLowerCase();
+      if (s.length !== node.data.length || !node.parentNode.matches(".text, li")) continue;
+      for (const t of S.terms) for (let i = s.indexOf(t); i >= 0; i = s.indexOf(t, i + t.length)) {
+        const r = new Range(); r.setStart(node, i); r.setEnd(node, i + t.length); ranges.push(r);
+      }
+    }
+  }
+  CSS.highlights.set("found", new Highlight(...ranges));
+}
+
+/* ---------- feed ---------- */
+const filterButtons = document.querySelectorAll("#filters [data-f]");
+function setFilter(f) {
+  S.filter = f; S.show = PAGE;
+  for (const b of filterButtons) b.setAttribute("aria-pressed", b.dataset.f === f ? "true" : "false");
+}
+for (const b of filterButtons) b.addEventListener("click", () => { setFilter(b.dataset.f); renderFeed(); });
+const MATCH = {
+  all: () => true,
+  mine: (p) => p.author === S.myId,
+  theirs: (p) => p.author !== S.myId,
+  media: (p) => filesOf(p).length > 0,
+  links: (p) => linksOf(p).length > 0,
+};
+const HEART = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+HEART.setAttribute("viewBox", "0 0 24 24"); HEART.setAttribute("aria-hidden", "true");
+HEART.innerHTML = '<path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3.2 5 6.5 5c2 0 3.3 1.1 4 2.3h3C14.2 6.1 15.5 5 17.5 5c3.3 0 5.2 3.4 3.7 6.4C19 15.6 12 20 12 20z"/>';
+const NONE = [];
+const postCache = new Map(); // post id -> its card
+const dayCache = new Map();
+const mediaNear = whenNear(600, (el) => { mediaNear.unobserve(el); loadMedia(el, el.dataset.id); });
+// The file comes from this device if it has been here before, otherwise from the repository. A failure is reported like any image that does not load.
+function loadMedia(el, id) {
+  S.assets.url(id).then((u) => { el.src = u + (el.tagName === "VIDEO" ? "#t=0.001" : ""); }, () => el.dispatchEvent(new Event("error"))); // the fragment makes iPhones draw the first frame
+  return el;
+}
+
+function mediaNode(m, single) {
+  const video = m.kind === "video";
+  const el = video
+    ? h("video", { controls: true, playsinline: true, preload: "metadata", "data-id": m.id })
+    : h("img", { decoding: "async", alt: "日記裡的照片", role: "button", tabindex: "0", "data-id": m.id });
+  if ((video || single) && m.w > 0 && m.h > 0) el.style.aspectRatio = `auto ${m.w} / ${m.h}`;
+  el.addEventListener("error", () => el.replaceWith(h("button", { class: "missing", onclick: (e) => e.currentTarget.replaceWith(mediaNode(m, single)) }, "這個檔案打不開，點一下重試")), { once: true });
+  mediaNear.observe(el);
+  if (!video) {
+    el.addEventListener("click", () => openPhoto(m.id));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPhoto(m.id); } });
+  }
+  return el;
+}
+function timeLine(p) {
+  const tz = p.tz || DEVICE_TZ, mine = myTz();
+  const at = hm(p.createdAt, tz);
+  if (tz === mine || tzOffsetMin(tz, p.createdAt) === tzOffsetMin(mine, p.createdAt)) return at;
+  const who = p.author === S.myId ? "你那時在" + tzLabel(tz) : nameOf(p.author) + "那邊";
+  return `${who} ${fmt(p.createdAt, tz, { weekday: "short" })} ${at} · 你這邊 ${fmt(p.createdAt, mine, { weekday: "short" })} ${hm(p.createdAt, mine)}`;
+}
+// A reply from another day says which day.
+function replyTime(r, p) {
+  const tz = myTz(), at = hm(r.createdAt, tz);
+  return dayOf(r.createdAt, tz) === dayOf(p.createdAt, tz) ? at : fmt(r.createdAt, tz, { month: "numeric", day: "numeric" }) + " " + at;
+}
+// What a post itself says: how to read each part of it, and how to draw it.
+const CONTENT = Object.entries({
+  mood: [(p) => p.mood, (v) => (v ? h("span", { class: "mood", text: v }) : null)],
+  text: [textOf, (v) => (v ? h("p", { class: "text", text: v }) : null)],
+  media: [filesOf, (v) => (v.length ? h("div", { class: "media n" + Math.min(v.length, 2) }, v.map((m) => mediaNode(m, v.length === 1))) : null)],
+  links: [(p) => linksOf(p).slice(0, 4), (v) => { const cards = v.map(linkCard).filter(Boolean); return cards.length ? h("div", { class: "links" }, cards) : null; }],
+});
+// buildPost makes the frame of a card once. paintPost then changes only the parts that differ, so an edit from the other side does not interrupt a reply being typed.
+function buildPost(p) {
+  const c = { keys: {}, who: h("b"), edited: h("small", { class: "edited", text: "已編輯" }), time: h("time"), count: h("span"), likers: h("span", { class: "likers" }), list: h("ul") };
+  if (p.author === S.myId) {
+    c.edit = h("button", { class: "del", onclick: () => openEditor(c) }, "編輯");
+    c.del = askFirst(h("button", { class: "del" }, "刪除"), "確定刪除？", async () => {
+      c.del.textContent = "刪除中…"; c.del.disabled = true;
+      try { await deletePost(c.row); } catch (e) { toast(errText(e)); c.del.disabled = false; c.del.textContent = "刪除"; }
+    });
+    c.acts = h("span", { class: "acts" }, c.edit, c.del);
+  }
+  c.heart = h("button", { class: "heart", "aria-label": "喜歡", "aria-pressed": "false", onclick: () => toggleHeart(p.id) }, HEART.cloneNode(true), c.count);
+  const inp = h("input", { type: "text", id: "reply-" + p.id, placeholder: "回一句…", maxlength: "500", "aria-label": "回覆", autocomplete: "off" });
+  const keep = (v) => { inp.value = v; if (v) S.replyDrafts[p.id] = v; else delete S.replyDrafts[p.id]; saveDraft(); };
+  inp.value = S.replyDrafts[p.id] || "";
+  inp.addEventListener("input", () => keep(inp.value));
+  c.form = h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    const text = inp.value.trim(); if (!text || !canWrite()) return;
+    keep("");
+    const ref = S.db.collection("replies").doc();
+    try { await write(() => ref.set({ postId: p.id, author: S.myId, text, createdAt: Date.now() })); }
+    catch (err) { if (!inp.value) keep(text); toast(errText(err)); }
+  } }, inp, h("button", { type: "submit" }, "送出"));
+  c.head = h("header"); c.foot = h("footer", {}, c.heart, c.likers); c.replies = h("div", { class: "replies" }, c.list, c.form);
+  c.el = h("article", { class: "post " + (c.acts ? "mine" : "theirs") });
+  if (S.fresh.delete(p.id)) { c.el.classList.add("fresh"); c.el.addEventListener("animationend", () => c.el.classList.remove("fresh"), { once: true }); }
+  return c;
+}
+// Puts the parts of a card in order. While it is being edited, the form stands in for what it changes.
+function arrange(c) {
+  if (c.acts) c.acts.hidden = !!c.editor || !canWrite();
+  place(c.head, [c.who, c.editor ? null : c.mood, c.edited, c.time, c.acts].filter(Boolean));
+  place(c.el, [c.head, ...(c.editor ? [c.editor] : [c.text, c.media, c.links]), c.foot, c.replies].filter(Boolean));
+}
+const same = (a, b) => a === b || (!!a && a.length === b.length && a.every((x, i) => x === b[i]));
+function paintPost(c, p, peopleSig) {
+  const hearts = S.hearts.get(p.id) || NONE, replies = S.replies.get(p.id) || NONE, renamed = c.peopleSig !== peopleSig;
+  if (c.row !== p) {
+    c.row = p; c.edited.hidden = !p.editedAt;
+    for (const [name, [read, draw]] of CONTENT) {
+      const v = read(p), key = JSON.stringify(v);
+      if (c.keys[name] !== key) { c.keys[name] = key; c[name] = draw(v); }
+    }
+    arrange(c);
+  }
+  if (renamed) {
+    c.day = dayOf(p.createdAt, myTz());
+    put(c.who, nameOf(p.author)); put(c.time, timeLine(p));
+    c.heart.disabled = c.form.hidden = !canWrite();
+    if (c.acts) c.acts.hidden = !!c.editor || !canWrite();
+  }
+  if (c.edit) put(c.edit, S.editDrafts[p.id] ? "繼續編輯" : "編輯");
+  if (renamed || !same(c.hearts, hearts)) {
+    c.heart.setAttribute("aria-pressed", hearts.some((x) => x.by === S.myId) ? "true" : "false");
+    put(c.count, hearts.length ? String(hearts.length) : "");
+    put(c.likers, hearts.length ? hearts.map((x) => (x.by === S.myId ? "你" : nameOf(x.by))).join("、") + " 喜歡" : "");
+  }
+  if (renamed || !same(c.replyRows, replies)) {
+    c.list.replaceChildren(...replies.map((r) => h("li", { class: r.author === S.myId ? "mine" : "" },
+      h("b", { text: nameOf(r.author) }), r.text, h("small", { text: replyTime(r, p) }))));
+    c.replies.hidden = !replies.length && !canWrite();
+  }
+  c.peopleSig = peopleSig; c.hearts = hearts; c.replyRows = replies;
+}
+function cardFor(p, peopleSig) {
+  let c = postCache.get(p.id);
+  if (!c) postCache.set(p.id, (c = buildPost(p)));
+  paintPost(c, p, peopleSig);
+  return c;
+}
+function renderFeed() {
+  const peopleSig = JSON.stringify([S.myId, myTz(), canWrite(), Object.entries(S.members).map(([id, m]) => [id, m.nickname]), Object.entries(S.profiles).map(([id, p]) => [id, p.name])]);
+  const list = S.ready ? S.posts.filter((p) => MATCH[S.filter](p) && isFound(p)) : NONE, nodes = [], cards = [];
+  let day = null;
+  for (const p of list.slice(0, S.show)) {
+    const c = cardFor(p, peopleSig);
+    if (c.day !== day) {
+      day = c.day;
+      if (!dayCache.has(day)) dayCache.set(day, h("div", { class: "day", text: day }));
+      nodes.push(dayCache.get(day));
+    }
+    nodes.push(c.el); cards.push(c);
+  }
+  place($("#feed"), nodes);
+  S.matched = list.length;
+  renderFinder(list); markFound(cards); renderMore();
+  const loaded = S.ready && S.loaded;
+  $("#empty").hidden = nodes.length > 0 || !$("#more").hidden;
+  $("#emptyTitle").hidden = !loaded || S.filter !== "all" || finding();
+  put($("#emptyText"), !loaded ? (S.problem ? "現在打不開日記本。" : "正在打開日記本…") :
+    S.terms.length ? "沒有找到，換個字試試？" : S.day ? "那天和更早都沒有日記。" :
+    S.filter === "all" ? "寫下第一篇吧：今天吃了什麼、看到什麼好笑的，或拍一段窗外的影片給對方。" : "這個分類還沒有內容。");
+}
+
+/* ---------- older posts ---------- */
+const hasOlder = () => S.confirmed && !S.reachedEnd && S.live.length >= WINDOW;
+const moreNear = whenNear(1200, () => showMore());
+function renderMore() {
+  const btn = $("#more");
+  btn.hidden = !S.ready || !(S.show < S.matched || hasOlder());
+  btn.disabled = S.loadingOlder;
+  put(btn, S.loadingOlder ? "正在翻更早的日記…" : S.olderFailed ? "沒讀到，點一下再試" : "看更早的日記");
+  // Observing again makes the watcher report at once, so it keeps going until the button is off-screen. After an error it waits for a tap.
+  moreNear.unobserve(btn);
+  if (!btn.hidden && !S.loadingOlder && !S.olderFailed) moreNear.observe(btn);
+}
+function showMore() {
+  if (S.show >= S.matched && hasOlder()) loadOlder(); // they are drawn when they arrive
+  S.show += PAGE; renderFeed();
+}
+$("#more").addEventListener("click", () => { S.olderFailed = false; showMore(); readBack(); });
+let older = null; // the read under way, shared by everyone who asks for one
+const loadOlder = (count = WINDOW) => older || (older = readOlder(count).then(() => { older = null; renderFeed(); }));
+async function readOlder(count) {
+  S.loadingOlder = true; renderMore();
+  try {
+    const oldest = S.posts[S.posts.length - 1].createdAt, had = S.older.size;
+    const snap = await retry(() => S.db.collection("posts").where("createdAt", "<=", oldest).orderBy("createdAt", "desc").limit(count).get());
+    for (const p of rows(snap)) S.older.set(p.id, p);
+    S.reachedEnd = snap.size < count || S.older.size === had;
+    mergePosts();
+  } catch { S.olderFailed = true; }
+  S.loadingOlder = false;
+}
+// Words are looked for in the whole diary, and a day needs everything back to it, so both read older posts in big steps until they have enough.
+const needsOlder = () => hasOlder() && (S.terms.length > 0 || (!!S.day && S.posts[S.posts.length - 1].createdAt >= S.day.from));
+let readingBack = false;
+async function readBack() {
+  if (readingBack) return;
+  readingBack = true;
+  while (needsOlder() && !S.olderFailed) await loadOlder(1000);
+  readingBack = false;
+}
+function mergePosts() {
+  const live = new Set(S.live.map((p) => p.id));
+  S.posts = [...S.live, ...[...S.older.values()].filter((p) => !live.has(p.id))].filter((p) => typeof p.createdAt === "number").sort((a, b) => b.createdAt - a.createdAt);
+  const ids = new Set(S.posts.map((p) => p.id));
+  for (const id of postCache.keys()) if (!ids.has(id)) postCache.delete(id);
+}
+
+const heartsBusy = new Set(); // one write at a time per heart, so a double tap cannot cross itself
+async function toggleHeart(postId) {
+  if (!canWrite() || heartsBusy.has(postId)) return;
+  const id = `${postId}__${S.myId}`, ref = S.db.doc("hearts/" + id), on = (S.hearts.get(postId) || NONE).some((x) => x.id === id);
+  heartsBusy.add(postId);
+  try { await write(() => (on ? ref.delete() : ref.set({ postId, by: S.myId, at: Date.now() }))); }
+  catch (e) { toast(errText(e)); }
+  finally { heartsBusy.delete(postId); }
+}
+async function deletePost(p) {
+  await write(() => S.db.doc("posts/" + p.id).delete());
+  pastRows.delete(p.id);
+  if (S.older.delete(p.id)) { mergePosts(); paint(); } // older posts have no live updates to do this
+  delete S.replyDrafts[p.id]; delete S.editDrafts[p.id]; saveDraft();
+  for (const x of S.hearts.get(p.id) || NONE) S.db.doc("hearts/" + x.id).delete().catch(() => {});
+  for (const r of S.replies.get(p.id) || NONE) S.db.doc("replies/" + r.id).delete().catch(() => {});
+  if (S.assets) for (const m of filesOf(p)) S.assets.delete(m.id).catch(() => {});
+}
+function openPhoto(id) { S.assets.url(id).then((u) => { $("#lightImg").src = u; $("#lightbox").showModal(); }, () => toast("這張照片現在打不開")); }
+$("#lightbox").addEventListener("click", () => $("#lightbox").close());
+$("#lightbox").addEventListener("close", () => $("#lightImg").removeAttribute("src"));
+
+/* ---------- wiring ---------- */
+function renderAll() { renderNotice(); renderClocks(); renderMeet(); renderSetup(); renderComposer(); renderPast(); renderFeed(); }
+let painting = false;
+function paint() { // several updates landing together are drawn once
+  if (painting) return;
+  painting = true;
+  (document.hidden ? setTimeout : requestAnimationFrame)(() => { painting = false; renderAll(); });
+}
+let tickTimer;
+function tick() { // on the minute, and not at all while the page is hidden
+  clearTimeout(tickTimer);
+  renderClocks(); renderMeet(); renderComposer(); renderPast();
+  if (!document.hidden) tickTimer = setTimeout(tick, 60050 - (Date.now() % 60000));
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(tickTimer); flushDraft(); } else tick(); });
+
+// The platform hands back the same object for a document that did not change. Keeping one row per document lets the feed skip those with ===.
+const rowOf = new WeakMap();
+const rows = (snap) => snap.docs.map((d) => { let r = rowOf.get(d); if (!r) rowOf.set(d, (r = { id: d.id, ...d.data() })); return r; });
+const byPost = (list) => { const m = new Map(); for (const x of list) { const a = m.get(x.postId); if (a) a.push(x); else m.set(x.postId, [x]); } return m; };
+
+let naming = false;
+async function refreshNames() { // runs beside drawing, never before it: the diary does not wait for names
+  const ids = () => [...new Set([S.myId, ...Object.keys(S.members), ...S.posts.map((p) => p.author), ...[...S.replies.values()].flat().map((r) => r.author), ...[...S.hearts.values()].flat().map((x) => x.by)])].filter((x) => typeof x === "string");
+  if (!S.user || naming) return;
+  naming = true;
+  try {
+    for (let i = 0; i < 3; i++) { // someone new can turn up while a lookup is on its way
+      const want = ids();
+      if (want.every((id) => id in S.profiles)) break;
+      S.profiles = await S.user.profiles(want);
+    }
+  } catch {}
+  naming = false; paint();
+}
+// A listener ends for good on an error, except "unavailable" (the app stopped answering for a while), which only a new one recovers from.
+function listen(target, next) {
+  target.onSnapshot(next, (e) => {
+    if (e?.code === "unavailable") { setTimeout(() => listen(target, next), 5000); return; }
+    S.problem = "讀取日記時出了問題：" + errText(e); paint();
+  });
+}
+
+renderAll(); tick();
+
+/* ---------- connection ---------- */
+Store.onStatus((s) => {
+  const box = $("#sync"), left = s.pending ? `${s.pending} 則待送出` : "";
+  box.hidden = !Store.me; box.dataset.s = s.state === "busy" ? (box.dataset.s || "idle") : s.state;
+  if (s.state === "busy") return put($("#syncText"), left || $("#syncText").textContent || "更新中…");
+  put($("#syncText"), s.state === "ok" ? left || `已同步 ${hm(s.at, DEVICE_TZ)}`
+    : s.state === "offline" ? [s.detail || "連不上，先存在這支手機", left].filter(Boolean).join("，")
+    : s.state === "idle" ? left : [s.detail, left].filter(Boolean).join("，"));
+});
+$("#syncNow").addEventListener("click", () => Store.sync());
+function showConnect(again) {
+  $("#connect").hidden = false; $("#connectNo").hidden = $("#connected").hidden = !again;
+  put($("#connectTitle"), again ? "連線設定" : "打開日記本");
+  put($("#connectWhy"), again ? `現在連到 ${Store.repo}。金鑰過期時，在這裡貼上新的連線碼或金鑰。` : "貼上對方給你的連線碼。只要做一次，這支手機會記住。");
+  if (again) $("#repo").value = Store.repo;
+  put($("#connectStatus"), "");
+}
+$("#syncSet").addEventListener("click", () => ($("#connect").hidden ? showConnect(true) : ($("#connect").hidden = true)));
+$("#connectNo").addEventListener("click", () => { $("#connect").hidden = true; });
+$("#connect").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("#code").value.trim(), go = $("#connectGo");
+  if (!code && !$("#token").value.trim()) return put($("#connectStatus"), "先貼上連線碼");
+  go.disabled = true; put($("#connectStatus"), "連線中…");
+  try {
+    await Store.connect($("#repo").value, code || $("#token").value);
+    $("#code").value = $("#token").value = ""; $("#connect").hidden = true;
+    if (!S.ready) await enter();
+  } catch (err) { if (!err.msg) console.error(err); put($("#connectStatus"), err.msg || "沒有成功，請再試一次"); }
+  go.disabled = false;
+});
+$("#copyCode").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(Store.code); put($("#connectStatus"), "已複製，只傳給對方"); } catch { put($("#connectStatus"), "這裡不能複製"); }
+});
+askFirst($("#logout"), "確定移除？", async () => {
+  if (Store.pending) return put($("#connectStatus"), "還有日記沒送出，連上網送出後再移除");
+  await Store.logout(); try { localStorage.removeItem(draftKey()); } catch {}
+  location.reload();
+});
+// Who is holding this device: one of the two already here, or the second one joining.
+async function enter() {
+  if (Store.me) return start();
+  const here = Store.members().sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  const be = async (id) => { await Store.setMe(id); $("#who").hidden = true; await start(); };
+  if (!here.length) return be(Store.newId());
+  $("#whoList").replaceChildren(...here.map((m) => h("button", { type: "button", class: "ghostbtn", onclick: () => be(m.id), text: String(m.nickname || "沒有名字") })),
+    ...(here.length < 2 ? [h("button", { type: "button", class: "primary", onclick: () => be(Store.newId()) }, "我是第一次加入")] : []));
+  $("#who").hidden = false;
+}
+
+async function start() {
+  document.body.classList.remove("off");
+  const slow = setTimeout(() => { S.slow = true; paint(); }, 10000), db = Store.db;
+  S.db = db; S.assets = Store.assets; S.assetsKnown = true; S.user = { profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, {}])) }; // names come from what each person typed
+
+  // A returning visitor first gets a saved copy (fromCache) and then the confirmed one: the copy is drawn at once, but only the second settles anything.
+  const confirmed = (s) => !s.metadata?.fromCache;
+  listen(db.collection("members"), (s) => {
+    S.members = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+    S.membersLoaded = S.membersLoaded || confirmed(s) || !!S.members[S.myId];
+    paint(); refreshNames();
+  });
+  listen(db.collection("posts").orderBy("createdAt", "desc").limit(WINDOW), (s) => {
+    const next = rows(s), ids = new Set(next.map((p) => p.id)), newest = S.posts[0]?.createdAt ?? 0, oldest = next[next.length - 1]?.createdAt;
+    if (S.confirmed) {
+      // A full window lets go of its oldest post when a new one arrives: keep that one. Anything else that left was deleted.
+      for (const p of S.live) if (!ids.has(p.id)) { if (s.size >= WINDOW && p.createdAt <= oldest) S.older.set(p.id, p); else S.older.delete(p.id); }
+      for (const p of next) if (p.createdAt > newest) { S.fresh.add(p.id); S.show++; }
+    }
+    S.live = next; mergePosts();
+    if (confirmed(s)) { S.confirmed = true; clearTimeout(slow); S.slow = false; }
+    if (S.confirmed || s.size) S.loaded = true;
+    paint(); refreshNames(); readBack();
+  });
+  listen(db.collection("hearts"), (s) => { S.hearts = byPost(rows(s)); paint(); refreshNames(); });
+  listen(db.collection("replies").orderBy("createdAt", "asc"), (s) => { S.replies = byPost(rows(s)); paint(); refreshNames(); });
+  listen(db.doc("settings/main"), (d) => { S.settings = (d.exists && d.data()) || {}; if (d.exists || confirmed(d)) S.settingsLoaded = true; paint(); });
+
+  S.myId = Store.me; S.canWrite = true; S.ready = true;
+  S.membersLoaded = S.membersLoaded || !!S.members[S.myId];
+  try { restoreDraft(JSON.parse(localStorage.getItem(draftKey()))); } catch {}
+  paint(); refreshNames(); Store.sync();
+  navigator.storage?.persist?.().catch(() => {});
+}
+
+(async () => {
+  try { await Store.ready(); }
+  catch { S.problem = "這個瀏覽器不能存資料，可能開著私密瀏覽。請用一般視窗打開。"; document.body.classList.remove("off"); return paint(); }
+  if (!Store.repo) return showConnect(false);
+  if (!Store.me) { // without the list of who is here, a returning person would be taken for a new one
+    await Store.sync();
+    if (!Store.synced) { showConnect(false); $("#repo").value = Store.repo; return put($("#connectStatus"), "現在連不上，等一下重新打開"); }
+  }
+  await enter();
+})();
+if ("serviceWorker" in navigator && !window.DEMO_DB) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
