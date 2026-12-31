@@ -20,7 +20,7 @@ const DIST = path.join(ROOT, 'dist');
 const LANGS = ['en', 'zh'];
 const DEFAULT_LANG = 'en';
 const DRAFTS = process.env.INCLUDE_DRAFTS === '1';
-const ALL_PAGES = ['home', 'cv', 'resume', 'tutor', 'blog', 'fiction', 'publications', 'projects'];
+const ALL_PAGES = ['home', 'cv', 'resume', 'tutor', 'blog', 'fiction', 'publications', 'projects', 'tools'];
 // Pages actually built (Blog / Publications / Projects appear only once they have content).
 let PAGES = ALL_PAGES;
 // Per-page visibility from data/site.json: show (in menu) | unlisted (built, not in menu, noindex) | hide (not built)
@@ -52,7 +52,7 @@ function themeCss(t = {}) {
   return `/* generated from data/site.json "theme" — do not edit by hand */\n@media screen {\n  :root { ${light.join('; ')} }\n  ${size ? `html { font-size: ${size}px; }` : ''}\n}\n`;
 }
 const isShown = (k) => PAGES.includes(k) && MODE[k] === 'show';
-const FILE = { home: 'index.html', cv: 'cv.html', resume: 'resume.html', tutor: 'tutor.html', blog: 'blog.html', fiction: 'fiction.html', publications: 'publications.html', projects: 'projects.html' };
+const FILE = { home: 'index.html', cv: 'cv.html', resume: 'resume.html', tutor: 'tutor.html', blog: 'blog.html', fiction: 'fiction.html', publications: 'publications.html', projects: 'projects.html', tools: 'tools.html' };
 
 /* ---------- small helpers ---------- */
 
@@ -423,7 +423,10 @@ const pagePublications = (d) =>
   layout(d, 'publications', d.ui.nav.publications, `<h1 class="page-title">${esc(d.ui.sections.publications)}</h1>${renderPublications(d.publications || [], d)}`);
 
 const pageProjects = (d) =>
-  layout(d, 'projects', d.ui.nav.projects, `<h1 class="page-title">${esc(d.ui.sections.projects)}</h1>${renderProjects(d.projects || [], d)}${d.tools?.items?.length ? section('tools', d.tools.title, renderProjects(d.tools.items, d)) : ''}`);
+  layout(d, 'projects', d.ui.nav.projects, `<h1 class="page-title">${esc(d.ui.sections.projects)}</h1>${renderProjects(d.projects || [], d)}`);
+
+const pageTools = (d) =>
+  layout(d, 'tools', d.tools.title, `<h1 class="page-title">${esc(d.tools.title)}</h1>${renderProjects(d.tools.items || [], d)}`);
 
 function pageBlog(d, posts) {
   const main = `
@@ -506,7 +509,7 @@ function pagePost(d, post, coll = 'blog', siblings = []) {
   });
 }
 
-const BUILDERS = { cv: pageCv, resume: pageResume, tutor: pageTutor, publications: pagePublications, projects: pageProjects };
+const BUILDERS = { cv: pageCv, resume: pageResume, tutor: pageTutor, publications: pagePublications, projects: pageProjects, tools: pageTools };
 
 // Site root: send visitors to the language that matches their browser.
 const rootRedirect = (names) => `<!doctype html>
@@ -591,10 +594,13 @@ async function main() {
     }
   }
 
-  // data/tools.json = small web tools listed under the projects page (files live in public/tools/)
+  // data/tools.json = small web tools shown on their own page (files live in public/tools/)
   try {
     const tools = JSON.parse(await readFile(path.join(ROOT, 'data', 'tools.json'), 'utf8'));
-    for (const lang of LANGS) data[lang].tools = tools[lang];
+    for (const lang of LANGS) {
+      data[lang].tools = tools[lang];
+      data[lang].ui.nav.tools = tools[lang].title;
+    }
   } catch { /* optional */ }
 
   const warnings = [];
@@ -614,7 +620,7 @@ async function main() {
   const hasItems = (key) => LANGS.some((l) => data[l][key]?.length);
   const hasPosts = LANGS.some((l) => posts[l].length);
   const hasStories = LANGS.some((l) => fiction[l].length);
-  PAGES = ALL_PAGES.filter((p) => MODE[p] !== 'hide' && (p === 'blog' ? hasPosts : p === 'fiction' ? hasStories : ['publications', 'projects'].includes(p) ? hasItems(p) : true));
+  PAGES = ALL_PAGES.filter((p) => MODE[p] !== 'hide' && (p === 'blog' ? hasPosts : p === 'fiction' ? hasStories : p === 'tools' ? LANGS.every((l) => data[l].tools?.items?.length) : ['publications', 'projects'].includes(p) ? hasItems(p) : true));
 
   await rm(DIST, { recursive: true, force: true });
   await mkdir(path.join(DIST, 'assets'), { recursive: true });

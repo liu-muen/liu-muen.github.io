@@ -127,7 +127,7 @@ const PROFILE_FIELDS = [
 ];
 
 const PAGE_DEFS = [['index', '首頁', 'home'], ['cv', '學術 CV', 'cv'], ['resume', '一頁履歷', 'resume'], ['tutor', '家教履歷', 'tutor'],
-  ['blog', '網誌', 'blog'], ['fiction', '小說', 'fiction'], ['projects', '專案', 'projects']];
+  ['blog', '網誌', 'blog'], ['fiction', '小說', 'fiction'], ['projects', '專案', 'projects'], ['tools', '小工具', 'tools']];
 const pagesForTabs = () => PAGE_DEFS.filter(([, , k]) => modeOf(k) !== 'hide').map(([p, label]) => [p, label]);
 
 /* ---------- state ---------- */
@@ -466,6 +466,7 @@ const CONSOLE_ROWS = [
   ['blog', '網誌', '文章列表與文章頁。', () => lists.posts.filter((p) => !p.draft).length, false, '已發布文章'],
   ['fiction', '小說', '小說與連載。', () => lists.fiction.filter((p) => !p.draft).length, false, '已發布作品'],
   ['projects', '專案', '專案列表(內容在「專案」區塊編輯)。', () => state.zh.projects.length, false, '項專案'],
+  ['tools', '小工具', '小工具列表(內容在 data/tools.json,檔案在 public/tools/)。', () => 1],
   ['publications', '著作', '論文與出版品(內容在「著作」區塊編輯)。', () => state.zh.publications.length, false, '項著作'],
 ];
 

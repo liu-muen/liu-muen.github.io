@@ -1,5 +1,5 @@
 // 改了任何檔案就把版本號加一，手機下次連網開啟時會更新
-const V = 'fudan-v1';
+const V = 'fudan-v2';
 const FILES = ['./', 'index.html', 'app.css', 'data.js', 'logic.js', 'app.js', 'courses.json', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', 'icons/512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

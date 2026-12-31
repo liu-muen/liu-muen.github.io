@@ -7,7 +7,7 @@ const fake = new URLSearchParams(location.search).get('now');
 const now = () => fake && !isNaN(at(fake)) ? at(fake) : Date.now();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const blank = () => ({ done: {}, custom: [], picks: {}, exp: [], rate: 5, rateOn: '', budget: 0, priv: [], ev: [], plan: [], fly: '', dep: '' });
+const blank = () => ({ done: {}, custom: [], picks: {}, exp: [], rate: 5, rateOn: '', budget: 0, priv: [], pack: [], ev: [], plan: [], fly: '', dep: '' });
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const arr = x => Array.isArray(x) ? x.filter(i => i && typeof i === 'object') : [];
 // 匯入的檔案不能信任，逐欄檢查型別
@@ -18,6 +18,7 @@ function clean(j) {
   for (const k in obj(j.picks)) { const p = obj(j.picks[k]); s.picks[k] = { st: p.st === 'want' ? 'want' : 'pick', room: str(p.room, 60), note: str(p.note) }; }
   s.exp = arr(j.exp).filter(e => +e.a > 0 && +e.cny > 0 && date(e.d)).map(e => ({ id: str(e.id, 40) || uid(), a: +e.a, cur: e.cur === 'TWD' ? 'TWD' : 'CNY', cny: +e.cny, twd: +e.twd || +e.cny * 5, cat: CATS.includes(e.cat) ? e.cat : '其他', pay: PAYS.includes(e.pay) ? e.pay : PAYS[0], note: str(e.note), d: e.d }));
   if (+j.rate > 0) s.rate = +j.rate; s.rateOn = date(j.rateOn); s.budget = Math.max(0, +j.budget || 0);
+  s.pack = arr(j.pack).map(p => ({ id: str(p.id, 40) || uid(), t: str(p.t, 80), c: PACK[p.c] ? +p.c : 0 }));
   s.priv = arr(j.priv).map(p => ({ k: str(p.k, 60), v: str(p.v) }));
   const when = v => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) ? v : '';
   s.ev = arr(j.ev).filter(e => when(e.d)).map(e => ({ d: e.d, end: when(e.end), t: str(e.t, 80), s: str(e.s), k: ['go', 'due', 'course', 'day', 'exam'].includes(e.k) ? e.k : 'go' }));
@@ -29,7 +30,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { 
 
 let C = null, courseErr = false, offline = false;
 const standalone = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
-const U = { tab: 'today', sub: 'week', week: null, q: '', dep: '', kind: '', day: '', free: false, plan: false, more: 40, month: null, showPast: false, wq: '' };
+const U = { tab: 'today', sub: 'week', list: 'todo', week: null, q: '', dep: '', kind: '', day: '', free: false, plan: false, more: 40, month: null, showPast: false, wq: '' };
 
 const I = {
   today: '<path d="M6 4v16M6 5h11l-2.5 3.5L17 12H6"/>', todo: '<path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6.5h8M12 13.5h8M12 20h8M4.5 20h3"/>',
@@ -50,12 +51,20 @@ const yuan = n => '¥' + n.toLocaleString('en-US', { minimumFractionDigits: n % 
 const nt = n => 'NT$' + Math.round(n).toLocaleString('en-US');
 const picked = st => C ? Object.keys(S.picks).filter(k => !st || S.picks[k].st === st).map(k => C.by.get(k)).filter(Boolean) : [];
 
+const priv = k => S.priv.find(p => p.k === k)?.v;
+function flightCard() {
+  const f = FLIGHT, hm = s => s.slice(11), extra = ['訂位代號', '座位'].filter(priv);
+  return `<div class="card flight"><div class="row"><b class="grow">${f.by} ${f.no}</b><span class="sub">${mdw(at(f.dep))}</span></div>
+  <div class="leg"><div><b>${f.from[0]}</b><span>${hm(f.dep)}</span><p class="sub">${f.from[1]}<br>${f.from[2]}</p></div><div class="via"><i></i><p class="sub">${f.dur}</p></div><div><b>${f.to[0]}</b><span>${hm(f.arr)}</span><p class="sub">${f.to[1]}<br>${f.to[2]}</p></div></div>
+  <p class="sub">${f.bag}${extra.map(k => `　${k} ${esc(priv(k))}`).join('')}<br>建議 13:00 前到桃園機場。行李規定出發前再跟國航確認一次。</p></div>`;
+}
+
 /* ---------- 今天 ---------- */
 function events() {
   const ex = picked('pick').filter(c => c.e && !c.old).map(c => ({ d: `2027-${c.e[1]}T${(c.e[2] || '23:59').slice(0, 5)}`, t: `${c.n} ${c.e[0] === 'E' ? '考試' : '期末繳交'}`, s: `${c.et}，${c.e[2]}`, k: 'exam', zh: 1 }));
-  return [...EVENTS, ...S.ev, ...ex].map(e => ({ ...e, ms: at(e.d), to: at(e.end || e.d) })).sort((a, b) => a.ms - b.ms);
+  return [...EVENTS, ...S.ev.filter(e => !EVENTS.some(x => x.d === e.d && x.t === e.t)), ...ex].map(e => ({ ...e, ms: at(e.d), to: at(e.end || e.d) })).sort((a, b) => a.ms - b.ms);
 }
-const allTodos = () => [...TODOS, ...S.custom.map(c => ({ ...c, mine: 1 }))];
+const allTodos = () => [...TODOS, ...S.custom.filter(c => !TODOS.some(t => t.id === c.id)).map(c => ({ ...c, mine: 1 }))];
 function todoRow(t) {
   const n = t.due ? daysTo(at(t.due), now()) : null, dn = S.done[t.id];
   const tag = dn || n === null ? '' : n < 0 ? `<span class="tag late">過期 ${-n} 天</span>` : `<span class="tag ${n <= 7 ? 'soon' : ''}">${n <= 7 ? inDays(n) : md(at(t.due)) + ' 前'}</span>`;
@@ -67,9 +76,9 @@ function classesOn(ms) {
   return picked('pick').flatMap(c => c.s.filter(s => s[0] === day && s[3] & (1 << w)).map(s => ({ c, s }))).sort((a, b) => a.s[1] - b.s[1]);
 }
 function vToday() {
-  const n = now(), ev = events(), next = ev.find(e => e.ms > n), fly = at(S.fly || '2027-02-18T09:00'), end = at('2027-06-26T12:00'), w = weekOf(n);
+  const n = now(), ev = events(), next = ev.find(e => e.ms > n), fly = at(S.fly || FLIGHT.dep), end = at('2027-06-26T12:00'), w = weekOf(n);
   const left = n < fly ? daysTo(fly, n) : daysTo(end, n);
-  const big = n < fly ? [S.fly ? '距離飛上海' : '距離報到', left, '天'] : n < at('2027-02-22T00:00') ? ['距離開學', daysTo(at('2027-02-22T00:00'), n), '天'] : n <= end ? [`第 ${w} 週，離退宿還有`, left, '天'] : ['交換結束', '', '辛苦了'];
+  const big = n < fly ? ['距離飛上海', left, '天'] : n < at('2027-02-22T00:00') ? ['距離開學', daysTo(at('2027-02-22T00:00'), n), '天'] : n <= end ? [`第 ${w} 週，離退宿還有`, left, '天'] : ['交換結束', '', '辛苦了'];
   $('#top').innerHTML = `<div class="board"><div><p>${big[0]}</p><h1 class="num">${big[1]}<small>${big[2]}</small></h1></div>${next ? `<div class="next">下一站 ${mdw(next.ms)}<b>${esc(next.t)}</b></div>` : ''}</div>`;
   const cls = classesOn(n);
   const hot = allTodos().filter(t => !S.done[t.id] && t.due && daysTo(at(t.due), n) <= 14).sort((a, b) => at(a.due) - at(b.due));
@@ -78,15 +87,27 @@ function vToday() {
   let h = '';
   if (w >= 1 && w <= 18) h += `<h2 class="sec">今天的課</h2><div class="card">${cls.length ? cls.map(({ c, s }) => `<button class="course" style="width:100%" data-act="open" data-v="${esc(c.id)}"><span class="grow"><span class="n" lang="zh-Hans">${esc(c.n)}</span><span class="m">${spanText(s)}　${esc(S.picks[c.id].room || CAMPUS[c.c[0]] + '校區')}</span></span></button>`).join('') : '<p class="sub">今天沒有排課。</p>'}</div>`;
   if (soon.length) h += `<h2 class="sec">${hot.length ? '該處理的事' : '接下來的事'}</h2><div class="card"><ul>${soon.map(todoRow).join('')}</ul></div>`;
+  if (n < at(FLIGHT.arr)) h += `<h2 class="sec">去程航班<button class="link" data-act="packing">行李清單</button></h2>${flightCard()}`;
   h += `<h2 class="sec">全程路線${past.length ? `<button class="link" data-act="past">${U.showPast ? '收起過去' : `看過去 ${past.length} 站`}</button>` : ''}</h2><div class="card metro"><ul>` +
     show.map(e => { const p = e.to < n, on = !p && e.ms <= n, d = daysTo(e.ms, n); return `<li class="stop k-${e.k} ${p ? 'past' : on ? 'now' : ''}"><div class="when"><span>${mdw(e.ms)}</span><span class="in">${on ? '進行中' : inDays(d)}</span></div><b${e.zh ? ' lang="zh-Hans"' : ''}>${esc(e.t)}</b><p class="sub">${esc(e.s)}</p></li>`; }).join('') + '</ul></div>';
   return h + '<p class="sub">清明、勞動節、端午的放假日以學校通知為準。</p>';
 }
 
 /* ---------- 待辦 ---------- */
+const packAll = () => PACK.map((g, c) => [...g[2].map(([id, t, n]) => ({ id: 'p-' + id, t, n })), ...S.pack.filter(p => p.c === c).map(p => ({ ...p, own: 1 }))]);
+const segList = () => `<div class="seg"><button data-act="list" data-v="todo" aria-pressed="${U.list === 'todo'}">待辦</button><button data-act="list" data-v="pack" aria-pressed="${U.list === 'pack'}">行李</button></div>`;
+function vPack() {
+  const g = packAll(), all = g.flat(), d = all.filter(x => S.done[x.id]).length;
+  $('#top').innerHTML = `<div class="row"><h1 class="grow">行李</h1><span style="color:var(--on-sign-2)">已裝 ${d}／${all.length}</span></div>${segList()}`;
+  const tips = l => `<div class="card">${l.map(([a, b]) => `<p style="margin-bottom:8px"><b>${a}</b><br><span class="sub">${b}</span></p>`).join('')}</div>`;
+  return `<h2 class="sec">行李限制</h2>${tips(NOPACK.slice(0, 4))}<button class="btn alt" style="width:100%;margin-bottom:12px" data-act="newPack">新增物品</button>${g.map((l, i) => `<h2 class="sec">${PACK[i][0]}<span class="sub">${l.filter(x => S.done[x.id]).length}／${l.length}</span></h2><p class="sub" style="margin:-6px 0 10px">${PACK[i][1]}</p><div class="card"><ul>${l.map(x => `<li class="todo ${S.done[x.id] ? 'done' : ''}"><button class="box" role="checkbox" aria-checked="${!!S.done[x.id]}" aria-label="${esc(x.t)}" data-act="done" data-v="${esc(x.id)}">${CHECK}</button><div class="grow"><b>${esc(x.t)}</b>${x.n ? `<p class="note">${esc(x.n)}</p>` : ''}</div>${x.own ? `<button class="tag" data-act="delPack" data-v="${esc(x.id)}">刪除</button>` : ''}</li>`).join('')}</ul></div>`).join('')}
+  <h2 class="sec">打包前先看</h2>${tips(NOPACK.slice(4))}`;
+}
+const packForm = () => sheet(`<h2>新增物品</h2><form data-form="pack"><label class="f">物品<input name="t" required maxlength="80"></label><label class="f">分類<select name="c">${PACK.map((g, i) => `<option value="${i}">${g[0]}</option>`).join('')}</select></label><div class="row"><button class="btn grow">儲存</button><button type="button" class="btn alt" data-act="close">取消</button></div></form>`);
 function vTodo() {
+  if (U.list === 'pack') return vPack();
   const all = allTodos(), d = all.filter(t => S.done[t.id]).length;
-  $('#top').innerHTML = `<h1>待辦</h1><p style="color:var(--on-sign-2);font-size:15px">完成 ${d}／${all.length}</p>`;
+  $('#top').innerHTML = `<div class="row"><h1 class="grow">待辦</h1><span style="color:var(--on-sign-2)">完成 ${d}／${all.length}</span></div>${segList()}`;
   const key = t => (S.done[t.id] ? 1e15 : 0) + (t.due ? at(t.due) : 9e14);
   return `<button class="btn alt" style="width:100%;margin-bottom:4px" data-act="newTodo">新增待辦</button>` + GROUPS.map((g, i) => { const l = all.filter(t => t.g === i).sort((a, b) => key(a) - key(b)); return l.length ? `<h2 class="sec">${g}<span class="sub">${l.filter(t => S.done[t.id]).length}／${l.length}</span></h2><div class="card"><ul>${l.map(todoRow).join('')}</ul></div>` : ''; }).join('');
 }
@@ -197,7 +218,7 @@ const rateForm = () => sheet(`<h2>匯率與預算</h2><form data-form="rate"><la
 const wordRows = () => { const q = U.wq.trim(), l = WORDS.filter(w => !q || w.join().includes(q)); return l.length ? l.map(w => `<tr><td>${esc(w[0])}</td><td lang="zh-Hans">${esc(w[1])}</td></tr>`).join('') : '<tr><td colspan="2">沒有這個詞</td></tr>'; };
 function vCard() {
   $('#top').innerHTML = '<h1>隨身</h1>';
-  return `<h2 class="sec">地址</h2><div class="card">${PLACES.map((p, i) => `<div class="place"><div class="grow"><b>${p.t}</b><p class="sub" lang="zh-Hans">${p.lines[1]}</p></div><button class="btn alt" data-act="copy" data-v="${i}">複製</button><button class="btn" data-act="show" data-v="${i}">給司機看</button></div>`).join('')}</div>
+  return `<h2 class="sec">去程航班</h2>${flightCard()}<h2 class="sec">地址</h2><div class="card">${PLACES.map((p, i) => `<div class="place"><div class="grow"><b>${p.t}</b><p class="sub" lang="zh-Hans">${p.lines[1]}</p></div><button class="btn alt" data-act="copy" data-v="${i}">複製</button><button class="btn" data-act="show" data-v="${i}">給司機看</button></div>`).join('')}</div>
   <h2 class="sec">浦東機場到北區宿舍</h2><div class="card"><ol class="route" style="margin:0;padding:0;list-style:none"><li>浦東機場搭 <span class="ln l2">2</span> 號線到<span lang="zh-Hans">龙阳路</span></li><li>轉 <span class="ln l18">18</span> 號線到<span lang="zh-Hans">上海财经大学</span>或<span lang="zh-Hans">复旦大学</span>站</li><li>步行或短程叫車到武東路 57 號北門</li></ol><p class="sub" style="margin-top:8px">傍晚後抵達要留意末班車。出發當天用高德確認時間與出口。</p></div>
   <h2 class="sec">電話</h2><div class="card" style="padding-block:4px">${PHONES.map(p => `<a class="tel" href="tel:${(p.c || p.p).replace(/-/g, '')}"><span>${p.t}</span><b>${p.p}</b></a>`).join('')}</div>
   <h2 class="sec">我的私人資料<button class="link" data-act="editPriv" data-v="-1">新增</button></h2><div class="card" style="padding-block:4px">${S.priv.length ? S.priv.map((p, i) => `<button class="exp" ${i ? '' : 'style="border:0"'} data-act="editPriv" data-v="${i}"><span class="grow sub">${esc(p.k)}</span><b>${esc(p.v)}</b></button>`).join('') : '<p class="sub" style="padding:12px 0">訂位代號、保單號碼、聯絡人可以放這裡，只存在這支手機。</p>'}</div>
@@ -234,6 +255,7 @@ const A = {
   tab: v => { U.tab = v; render(1); }, close: closeSheet, past: () => { U.showPast = !U.showPast; render(); },
   done: v => { S.done[v] ? delete S.done[v] : S.done[v] = 1; save(); render(); },
   newTodo: () => todoForm(), editTodo: v => todoForm(S.custom.find(c => c.id === v)), delTodo: v => { S.custom = S.custom.filter(c => c.id !== v); delete S.done[v]; save(); closeSheet(); render(); toast('已刪除'); },
+  list: v => { U.list = v; render(1); }, packing: () => { U.tab = 'todo'; U.list = 'pack'; render(1); }, newPack: packForm, delPack: v => { S.pack = S.pack.filter(p => p.id !== v); delete S.done[v]; save(); render(); toast('已刪除'); },
   sub: v => { U.sub = v; render(1); }, week: v => { U.week = Math.min(18, Math.max(1, U.week + +v)); render(); }, open: openCourse, reload: loadCourses,
   pick: v => { const on = S.picks[v]?.st === 'pick'; if (on && (S.picks[v].room || S.picks[v].note)) return openCourse(v); setPick(v, on ? '' : 'pick'); render(); toast(on ? '已移出課表' : '已加入課表'); },
   set: (v, el) => { setPick(v, el.dataset.st); closeSheet(); render(); toast({ pick: '已加入課表', want: '已放進候選' }[el.dataset.st] || '已移除'); },
@@ -256,6 +278,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), id = f.dataset.id;
   if (f.dataset.form === 'todo') { const t = { id: id || uid(), t: d.t.trim(), due: d.due, n: d.n.trim(), g: +d.g }; if (!t.t) return; id ? S.custom = S.custom.map(c => c.id === id ? t : c) : S.custom.push(t); }
+  if (f.dataset.form === 'pack') { if (!d.t.trim()) return; S.pack.push({ id: uid(), t: d.t.trim(), c: +d.c }); }
   if (f.dataset.form === 'exp') { const a = +d.a, old = S.exp.find(x => x.id === id), r = old ? old.twd / old.cny : S.rate, x = { id: id || uid(), a, cur: d.cur, cny: d.cur === 'CNY' ? a : a / r, twd: d.cur === 'CNY' ? a * r : a, cat: d.cat, pay: d.pay, note: d.note.trim(), d: d.d }; if (!(a > 0) || !d.d) return; id ? S.exp = S.exp.map(y => y.id === id ? x : y) : S.exp.push(x); U.month = x.d.slice(0, 7); }
   if (f.dataset.form === 'rate') { if (!(+d.rate > 0)) return; if (+d.rate !== S.rate) { S.rate = +d.rate; S.rateOn = iso(now()); } S.budget = Math.max(0, +d.budget || 0); }
   if (f.dataset.form === 'pick') Object.assign(S.picks[id], { room: d.room.trim(), note: d.note.trim() });
@@ -280,6 +303,8 @@ async function loadCourses() {
 }
 render(); loadCourses(); navigator.storage?.persist?.();
 if ('serviceWorker' in navigator && !fake) {
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => had && toast('有新版，關掉再打開就會更新'));
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(() => { offline = true; if (U.tab === 'card' && !$('#sheet').open) render(); });
 }

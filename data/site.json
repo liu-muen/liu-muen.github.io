@@ -8,7 +8,8 @@
     "blog": "show",
     "fiction": "unlisted",
     "publications": "show",
-    "projects": "show"
+    "projects": "show",
+    "tools": "show"
   },
   "theme": {}
 }
