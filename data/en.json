@@ -217,7 +217,7 @@
   ],
   "projects": [
     {
-      "name": "Young Men in Taiwanese Politics, 2021–2026",
+      "name": "台灣年輕男性的政治圖像 2021–2026 -兵役與選舉",
       "description": "Township election returns, TEDS face-to-face surveys and INDSR polls on young men's voting geography, party identification, conscription attitudes and willingness to fight. Interactive charts, exploratory analysis (page in Chinese).",
       "tech": [
         "Interactive data visualization",
@@ -226,7 +226,8 @@
         "Python"
       ],
       "url": "../research/young-men/",
-      "repo": ""
+      "repo": "",
+      "views": []
     }
   ],
   "awards": [

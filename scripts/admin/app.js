@@ -328,6 +328,9 @@ function linksEditor() {
 
 function renderPreviewTabs() {
   const tabs = $('#preview-tabs');
+  // If the current preview page is hidden (not built), fall back to the first visible one.
+  const visible = pagesForTabs();
+  if (visible.length && !visible.some(([p]) => p === previewPage)) previewPage = visible[0][0];
   tabs.replaceChildren(
     ...pagesForTabs().map(([p, label]) => h('button', { class: 'btn small', 'aria-pressed': previewPage === p && !previewOverride, onclick: () => { previewPage = p; previewOverride = null; renderPreviewTabs(); loadPreview(); } }, label)),
     h('span', { class: 'sep' }),
