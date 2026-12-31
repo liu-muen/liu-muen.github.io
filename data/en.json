@@ -67,10 +67,10 @@
     "name": "Mu-En Liu",
     "authorMark": "Liu, M.-E.",
     "headline": "Political Science undergraduate · Quantitative research on Taiwanese elections and public opinion",
-    "location": "",
+    "location": "Taipei, Taiwan",
     "email": "",
     "links": [],
-    "summary": "I am an undergraduate at National Chengchi University (NCCU), double majoring in Political Science and Law. My research relies mainly on quantitative empirical methods. My current projects include a study of young men in Taiwanese politics, a college admissions prediction tool, and a set of law study notes.",
+    "summary": "I am a Political Science undergraduate at National Chengchi University (NCCU), with a double major in Law and a certificate program in Data Science and Public Opinion Analysis. I am currently carrying out an undergraduate research project that uses public-opinion survey data to analyze Taiwan's political third force quantitatively. My coursework covers statistics, political methodology, empirical political theory, big-data opinion analysis and statistical software. I have worked as a research assistant at NCCU's Election Studies Center on sampling, data entry, recoding and data management, and I am trained in face-to-face and telephone interviewing. I also use Python, C and SQLite, and R, SPSS and Stata with AI-tool assistance.",
     "files": {
       "cv": "",
       "resume": "",
@@ -82,10 +82,10 @@
       "summary": "I mainly teach all subjects and study-companion sessions for elementary and junior-high students, with a focus on Chinese and Social Studies; I can also teach introductory IT and music. I am patient and help students finish their coursework step by step, using encouragement-based teaching to build motivation without adding pressure. I draw up a complete study plan for each student, reinforce weak points with commercial reference books and my own handouts, adjust the course content to the student's level, and help build good reading habits."
     },
     "interests": [
-      "Voter behavior",
-      "Third-force politics in Taiwan",
-      "Quantitative methods in the social sciences",
-      "Populism"
+      "Electoral behavior and public opinion",
+      "Taiwan's political third force",
+      "Political efficacy",
+      "Quantitative methods in the social sciences"
     ],
     "photo": ""
   },
@@ -217,7 +217,7 @@
   ],
   "projects": [
     {
-      "name": "Young Men in Taiwanese Politics, 2021–2026: Conscription and Elections",
+      "name": "台灣年輕男性的政治圖像 2021–2026 -兵役與選舉",
       "description": "Township election returns, TEDS face-to-face surveys and INDSR polls on young men's voting geography, party identification, conscription attitudes and willingness to fight. Interactive charts, exploratory analysis (page in Chinese).",
       "tech": [
         "Interactive data visualization",
