@@ -423,7 +423,7 @@ const pagePublications = (d) =>
   layout(d, 'publications', d.ui.nav.publications, `<h1 class="page-title">${esc(d.ui.sections.publications)}</h1>${renderPublications(d.publications || [], d)}`);
 
 const pageProjects = (d) =>
-  layout(d, 'projects', d.ui.nav.projects, `<h1 class="page-title">${esc(d.ui.sections.projects)}</h1>${renderProjects(d.projects || [], d)}`);
+  layout(d, 'projects', d.ui.nav.projects, `<h1 class="page-title">${esc(d.ui.sections.projects)}</h1>${renderProjects(d.projects || [], d)}${d.tools?.items?.length ? section('tools', d.tools.title, renderProjects(d.tools.items, d)) : ''}`);
 
 function pageBlog(d, posts) {
   const main = `
@@ -590,6 +590,12 @@ async function main() {
       process.exit(1);
     }
   }
+
+  // data/tools.json = small web tools listed under the projects page (files live in public/tools/)
+  try {
+    const tools = JSON.parse(await readFile(path.join(ROOT, 'data', 'tools.json'), 'utf8'));
+    for (const lang of LANGS) data[lang].tools = tools[lang];
+  } catch { /* optional */ }
 
   const warnings = [];
   const posts = {}, fiction = {};
