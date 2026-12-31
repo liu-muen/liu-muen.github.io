@@ -7,9 +7,11 @@ const fake = new URLSearchParams(location.search).get('now');
 const now = () => fake && !isNaN(at(fake)) ? at(fake) : Date.now();
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const blank = () => ({ done: {}, custom: [], picks: {}, exp: [], rate: 5, rateOn: '', budget: 0, priv: [], pack: [], ev: [], plan: [], fly: '', dep: '' });
+const blank = () => ({ done: {}, custom: [], picks: {}, exp: [], rate: 5, rateOn: '', budget: 0, priv: [], pack: [], ev: [], plan: [], fly: '', dep: '', diary: [], meet: '', diaryUrl: '' });
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const arr = x => Array.isArray(x) ? x.filter(i => i && typeof i === 'object') : [];
+const DMAX = 20000; // 一篇日記的字數上限
+const web = v => { try { const u = new URL(String(v ?? '').trim()); return u.protocol === 'https:' ? u.href.slice(0, 500) : ''; } catch { return ''; } };
 // 匯入的檔案不能信任，逐欄檢查型別
 function clean(j) {
   j = obj(j); const s = blank(), str = (v, n = 500) => String(v ?? '').slice(0, n), date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
@@ -23,10 +25,12 @@ function clean(j) {
   const when = v => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) ? v : '';
   s.ev = arr(j.ev).filter(e => when(e.d)).map(e => ({ d: e.d, end: when(e.end), t: str(e.t, 80), s: str(e.s), k: ['go', 'due', 'course', 'day', 'exam'].includes(e.k) ? e.k : 'go' }));
   s.plan = (Array.isArray(j.plan) ? j.plan : []).map(x => str(x, 20)); s.fly = when(j.fly); s.dep = str(j.dep, 40);
+  s.diary = arr(j.diary).filter(e => +e.ts > 0 && str(e.x, DMAX).trim()).map(e => ({ id: str(e.id, 40) || uid(), ts: +e.ts, x: str(e.x, DMAX), ok: e.ok ? 1 : 0 }));
+  s.meet = date(j.meet); s.diaryUrl = web(j.diaryUrl);
   return s;
 }
 let S; try { S = clean(JSON.parse(localStorage.getItem(KEY))); } catch { S = blank(); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('存不進去，手機空間可能滿了'); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { toast('存不進去，手機空間可能滿了'); return false; } }
 
 let C = null, courseErr = false, offline = false;
 const standalone = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
@@ -88,9 +92,41 @@ function vToday() {
   if (w >= 1 && w <= 18) h += `<h2 class="sec">今天的課</h2><div class="card">${cls.length ? cls.map(({ c, s }) => `<button class="course" style="width:100%" data-act="open" data-v="${esc(c.id)}"><span class="grow"><span class="n" lang="zh-Hans">${esc(c.n)}</span><span class="m">${spanText(s)}　${esc(S.picks[c.id].room || CAMPUS[c.c[0]] + '校區')}</span></span></button>`).join('') : '<p class="sub">今天沒有排課。</p>'}</div>`;
   if (soon.length) h += `<h2 class="sec">${hot.length ? '該處理的事' : '接下來的事'}</h2><div class="card"><ul>${soon.map(todoRow).join('')}</ul></div>`;
   if (n < at(FLIGHT.arr)) h += `<h2 class="sec">去程航班<button class="link" data-act="packing">行李清單</button></h2>${flightCard()}`;
+  h += meetCard();
   h += `<h2 class="sec">全程路線${past.length ? `<button class="link" data-act="past">${U.showPast ? '收起過去' : `看過去 ${past.length} 站`}</button>` : ''}</h2><div class="card metro"><ul>` +
     show.map(e => { const p = e.to < n, on = !p && e.ms <= n, d = daysTo(e.ms, n); return `<li class="stop k-${e.k} ${p ? 'past' : on ? 'now' : ''}"><div class="when"><span>${mdw(e.ms)}</span><span class="in">${on ? '進行中' : inDays(d)}</span></div><b${e.zh ? ' lang="zh-Hans"' : ''}>${esc(e.t)}</b><p class="sub">${esc(e.s)}</p></li>`; }).join('') + '</ul></div>';
   return h + '<p class="sub">清明、勞動節、端午的放假日以學校通知為準。</p>';
+}
+
+/* ---------- 日記草稿：只存在手機，連得上時再複製過去 ---------- */
+const hm = ms => { const l = local(ms); return `${p2(l.h)}:${p2(l.i)}`; };
+const openLink = c => S.diaryUrl ? `<a class="btn ${c}" href="${esc(S.diaryUrl)}" target="_blank" rel="noopener noreferrer">開啟日記</a>` : '';
+function meetText() {
+  if (!S.meet) return '<b>下次見面</b><p class="sub">還沒設定日期</p>';
+  const d = daysTo(at(S.meet), now());
+  return `<b>${d > 0 ? `再 ${d} 天見面` : d === 0 ? '今天見面' : '見面日已經過了'}</b><p class="sub">${mdw(at(S.meet))}</p>`;
+}
+const meetCard = () => { const n = S.diary.filter(e => !e.ok).length; return `<h2 class="sec">見面與日記<button class="link" data-act="diary">全部日記</button></h2><div class="card"><div class="row"><div class="grow">${meetText()}</div><button class="link" data-act="meet">${S.meet ? '改日期' : '設定'}</button></div><div class="row" style="margin-top:12px"><button class="btn grow" data-act="write">寫日記</button>${openLink('alt grow')}</div>${n ? `<p class="sub" style="margin-top:10px">${n} 篇還沒貼過去</p>` : ''}</div>`; };
+function vDiary() {
+  const l = [...S.diary].sort((a, b) => a.ok - b.ok || b.ts - a.ts), n = l.filter(e => !e.ok).length;
+  $('#top').innerHTML = `<div class="row"><button data-act="tab" data-v="today" aria-label="回到今天" style="min-width:44px;min-height:44px;font-size:28px;line-height:1">‹</button><h1 class="grow">日記</h1><span style="color:var(--on-sign-2)">${n ? `${n} 篇待貼` : ''}</span></div>`;
+  const row = e => `<li class="todo"><button class="box" role="checkbox" aria-checked="${!!e.ok}" aria-label="已貼到日記" data-act="moved" data-v="${esc(e.id)}"><i${e.ok ? ' style="background:var(--ok);border-color:var(--ok)"' : ''}><svg viewBox="0 0 16 16"${e.ok ? ' style="display:block"' : ''}><path d="M3 8.500l3.300 3.300L13 5"/></svg></i></button><button class="grow" data-act="write" data-v="${esc(e.id)}"><span class="sub">${mdw(e.ts)} ${hm(e.ts)}</span><span class="dtext">${esc(e.x)}</span></button><button class="link" style="align-self:flex-start;margin-top:-9px" data-act="copyDiary" data-v="${esc(e.id)}">複製</button></li>`;
+  const sec = (t, ok) => { const r = l.filter(e => !!e.ok === ok); return r.length ? `<h2 class="sec">${t}<span class="sub">${r.length} 篇</span></h2><div class="card"><ul>${r.map(row).join('')}</ul></div>` : ''; };
+  return `<div class="card"><div class="row"><div class="grow">${meetText()}</div><button class="link" data-act="meet">設定</button></div></div>
+  <div class="row"><button class="btn grow" data-act="write">寫日記</button>${openLink('alt grow')}</div>
+  ${l.length ? sec('還沒貼過去', false) + sec('已貼過去', true) : '<div class="card empty" style="margin-top:12px">還沒有日記。沒有網路也能寫，寫的時候會自動存。</div>'}
+  <p class="sub" style="margin-top:12px">日記只存在這支手機，對方看不到。連得上時按「複製」，貼到日記發布，再打勾。照片請到時從相簿加。</p>`;
+}
+function diaryForm(id) {
+  const e = S.diary.find(x => x.id === id);
+  sheet(`<h2>${e ? `${mdw(e.ts)} ${hm(e.ts)}` : '寫日記'}</h2><form data-form="diary"><textarea id="dx" data-id="${esc(e ? e.id : uid())}" maxlength="${DMAX}" aria-label="日記內容" placeholder="今天過得怎樣？" style="min-height:38dvh">${esc(e ? e.x : '')}</textarea><p id="dnote" class="sub" style="margin:8px 0 14px">寫的時候會自動存在這支手機。</p><div class="row"><button type="button" class="btn grow" data-act="close">完成</button>${e ? `<button type="button" class="btn bad" data-act="askDiary" data-v="${esc(e.id)}">刪除</button>` : ''}</div></form>`);
+  if (!e) $('#dx').focus();
+}
+const meetForm = () => sheet(`<h2>見面與日記</h2><form data-form="meet"><label class="f">下次見面的日期<input name="meet" type="date" value="${esc(S.meet)}"></label><label class="f">日記的連結（https 開頭）<input name="url" type="url" inputmode="url" pattern="https://.+" title="要用 https:// 開頭" maxlength="500" value="${esc(S.diaryUrl)}"></label><p class="sub" style="margin-bottom:14px">日期和連結只存在這支手機。</p><div class="row"><button class="btn grow">儲存</button><button type="button" class="btn alt" data-act="close">取消</button></div></form>`);
+async function copyDiary(id) {
+  const e = S.diary.find(x => x.id === id); if (!e) return;
+  const t = dayNo(e.ts) === dayNo(now()) ? e.x : `${mdw(e.ts)}寫的\n${e.x}`; // 對方看到的是貼上那天，所以補上原本的日期
+  try { await navigator.clipboard.writeText(t); toast('已複製，貼好後記得打勾'); } catch { toast('不能複製，請點開日記長按選取'); }
 }
 
 /* ---------- 待辦 ---------- */
@@ -238,18 +274,18 @@ let pending = null;
 async function importFile(f) {
   let j; try { j = JSON.parse(await f.text()); } catch { return toast('這個檔案讀不懂'); }
   if (j?.app !== 'fudan-exchange') return toast('這不是復旦交換的檔案');
-  if (j.data) { pending = clean(j.data); return sheet(`<h2>用備份取代目前資料？</h2><p>備份裡有 ${Object.keys(pending.picks).length} 門課、${pending.exp.length} 筆帳、${pending.priv.length} 筆私人資料。現在手機裡的內容會被換掉。</p><div class="row" style="margin-top:16px"><button class="btn grow" data-act="restore">取代</button><button class="btn alt grow" data-act="close">取消</button></div>`); }
+  if (j.data) { pending = clean(j.data); return sheet(`<h2>用備份取代目前資料？</h2><p>備份裡有 ${Object.keys(pending.picks).length} 門課、${pending.exp.length} 筆帳、${pending.priv.length} 筆私人資料、${pending.diary.length} 篇日記。現在手機裡的內容會被換掉。</p><div class="row" style="margin-top:16px"><button class="btn grow" data-act="restore">取代</button><button class="btn alt grow" data-act="close">取消</button></div>`); }
   const c = clean(j), add = c.priv; add.forEach(p => { const o = S.priv.find(x => x.k === p.k); o ? o.v = p.v : S.priv.push(p); });
   c.custom.forEach(t => { S.custom = S.custom.filter(x => x.id !== t.id); S.custom.push(t); });
-  for (const k of ['ev', 'plan', 'fly', 'dep']) if (c[k].length) S[k] = c[k];
+  for (const k of ['ev', 'plan', 'fly', 'dep', 'meet', 'diaryUrl']) if (c[k].length) S[k] = c[k];
   save(); render(); toast('私人資料已匯入');
 }
 
 /* ---------- 動作 ---------- */
-const V = { today: vToday, todo: vTodo, course: vCourse, money: vMoney, card: vCard };
+const V = { today: vToday, todo: vTodo, course: vCourse, money: vMoney, card: vCard, diary: vDiary };
 function render(top) {
   $('#view').innerHTML = V[U.tab]();
-  $('#tabs').innerHTML = TABS.map(([k, t]) => `<button data-act="tab" data-v="${k}" ${k === U.tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${t}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, t]) => `<button data-act="tab" data-v="${k}" ${k === (U.tab === 'diary' ? 'today' : U.tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${t}</button>`).join('');
   if (top) scrollTo(0, 0);
 }
 const refind = () => { U.more = 40; render(); };
@@ -269,6 +305,10 @@ const A = {
   csv: () => { const q = s => { s = String(s); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; give(`復旦記帳-${iso(now())}.csv`, 'text/csv', '\ufeff日期,分類,備註,付款,幣別,金額,人民幣,新台幣\n' + [...S.exp].sort((a, b) => a.d.localeCompare(b.d)).map(e => [e.d, e.cat, e.note, e.pay, e.cur, e.a, e.cny.toFixed(2), Math.round(e.twd)].map(q).join(',')).join('\n')); },
   show: v => sheet(`<div lang="zh-Hans"><p>请送我到：</p>${PLACES[v].lines.map(l => `<p>${l}</p>`).join('')}</div><button class="btn" data-act="close">關閉</button>`, 1),
   copy: async v => { try { await navigator.clipboard.writeText(PLACES[v].lines.slice(0, 2).join(' ')); toast('已複製地址'); } catch { toast('不能複製，請長按選取'); } },
+  diary: () => { U.tab = 'diary'; render(1); }, write: v => { if (U.tab !== 'diary') { U.tab = 'diary'; render(1); } diaryForm(v); }, meet: meetForm, copyDiary,
+  moved: v => { const e = S.diary.find(x => x.id === v); if (e) e.ok = e.ok ? 0 : 1; save(); render(); },
+  askDiary: v => sheet(`<h2>刪除這篇日記？</h2><p>刪掉就救不回來。</p><div class="row" style="margin-top:16px"><button class="btn bad grow" data-act="delDiary" data-v="${esc(v)}">刪除</button><button class="btn alt grow" data-act="close">取消</button></div>`),
+  delDiary: v => { S.diary = S.diary.filter(e => e.id !== v); save(); closeSheet(); render(); toast('已刪除'); },
   editPriv: v => privForm(+v), delPriv: v => { S.priv.splice(+v, 1); save(); closeSheet(); render(); toast('已刪除'); },
   backup: () => give(`復旦交換備份-${iso(now())}.json`, 'application/json', JSON.stringify({ app: 'fudan-exchange', data: S })),
   restore: () => { if (pending) { S = pending; pending = null; save(); } closeSheet(); render(1); toast('已還原'); }
@@ -285,11 +325,14 @@ document.addEventListener('submit', e => {
   if (f.dataset.form === 'rate') { if (!(+d.rate > 0)) return; if (+d.rate !== S.rate) { S.rate = +d.rate; S.rateOn = iso(now()); } S.budget = Math.max(0, +d.budget || 0); }
   if (f.dataset.form === 'pick') Object.assign(S.picks[id], { room: d.room.trim(), note: d.note.trim() });
   if (f.dataset.form === 'priv') { const p = { k: d.k.trim(), v: d.v.trim() }; if (!p.k || !p.v) return; +id >= 0 ? S.priv[+id] = p : S.priv.push(p); }
+  if (f.dataset.form === 'diary') return closeSheet();
+  if (f.dataset.form === 'meet') { const u = web(d.url); if (d.url.trim() && !u) return toast('連結要用 https:// 開頭'); S.meet = d.meet; S.diaryUrl = u; }
   save(); closeSheet(); render(); toast('已儲存');
 });
 document.addEventListener('input', e => {
   const t = e.target, v = t.value;
   if (t.id === 'q') { U.q = v; U.more = 40; $('#list').innerHTML = listHtml(); }
+  if (t.id === 'dx') { const e = S.diary.find(x => x.id === t.dataset.id); e ? e.x = v : v.trim() && S.diary.push({ id: t.dataset.id, ts: now(), x: v, ok: 0 }); $('#dnote').textContent = save() ? '已存在這支手機。' : '存不進去，手機空間可能滿了。先複製這段文字到別處。'; }
   if (t.id === 'wq') { U.wq = v; $('#words').innerHTML = wordRows(); }
   if (t.id === 'cvC') $('#cvT').value = v ? Math.round(v * S.rate * 100) / 100 : '';
   if (t.id === 'cvT') $('#cvC').value = v ? Math.round(v / S.rate * 100) / 100 : '';
@@ -298,6 +341,8 @@ document.addEventListener('change', e => {
   const t = e.target; if (['dep', 'kind', 'day'].includes(t.id)) { U[t.id] = t.value; refind(); }
   if (t.id === 'imp' && t.files[0]) { importFile(t.files[0]); t.value = ''; }
 });
+// 關掉書寫畫面時更新列表，內容清空的就移除
+$('#sheet').addEventListener('close', () => { if (U.tab !== 'diary') return; S.diary = S.diary.filter(e => e.x.trim()); save(); render(); });
 let seen = dayNo(now()); document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet').open && dayNo(now()) !== seen) { seen = dayNo(now()); render(); } });
 async function loadCourses() {
   courseErr = false; try { const r = await fetch('courses.json'); if (!r.ok) throw 0; C = decodeCourses(await r.json()); } catch { courseErr = true; }
